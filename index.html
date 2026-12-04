@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<!-- ===== ไฟล์นี้ของโปรเจ็กต์ "แอปลงเวลาเข้า-ออก" (ลิงก์ที่พนักงานสแกน QR) เท่านั้น — ไม่ใช่โปรแกรมคิดเงิน ===== -->
+<html>
+  <head>
+    <meta charset="utf-8">
+    <base target="_top">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- ใช้เมื่อเปิดจาก GitHub Pages (เพิ่มลงหน้าจอโฮมได้เป็นไอคอนแอป) — ในหน้า /exec ของ Google บรรทัดกลุ่มนี้ไม่มีผล -->
+    <meta name="theme-color" content="#04070d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="2NK ลงเวลา">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <title>2NK Part Time - ลงเวลาเข้า - ออก</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+
+    <style>
+      /* ===== ธีม Glass (4 ธ.ค. 2026) — แก้เฉพาะหน้าตา/การเคลื่อนไหว ไม่เกี่ยวกับตรรกะการลงเวลา ===== */
+      :root {
+        color-scheme: dark;
+        --txt: #eaf2ff; --mut: #93a6c0; --dim: #62748c;
+        --acc: #3aa0ff; --acc2: #86ccff;
+        --ok: #34d399; --warn: #fbbf24; --err: #ff6b6b;
+        --edge: rgba(150, 205, 255, .30); --edge2: rgba(150, 205, 255, .07);
+        --fill: rgba(9, 18, 33, .64);
+        --c: 22px;                       /* ขนาดมุมตัด */
+        --ease: cubic-bezier(.2, .8, .2, 1);
+        --spring: cubic-bezier(.34, 1.4, .5, 1);
+      }
+      * { box-sizing: border-box; font-family: "Anuphan", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+      /* ล็อกหน้าจอแบบแอปมือถือ: ตัวหน้าไม่เลื่อน/ไม่เด้ง/ไม่ซูม — เลื่อนได้เฉพาะในกรอบ .app เมื่อเนื้อหายาวกว่าจอจริงๆ */
+      html, body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      html { background: #04070d; }
+      body { background: transparent; color: var(--txt); margin: 0; position: fixed; inset: 0; width: 100%; }
+      .app { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; scrollbar-width: none; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); display: flex; justify-content: center; align-items: flex-start; }
+      .app::-webkit-scrollbar { display: none; }
+
+      /* ---------- พื้นหลัง: เส้นแสงน้ำเงินโค้ง ขยับช้าๆ (ขยับด้วย transform อย่างเดียว) ---------- */
+      .bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+            background: radial-gradient(120% 70% at 85% 0%, rgba(30, 120, 255, .20), transparent 60%),
+                        radial-gradient(90% 60% at 0% 100%, rgba(20, 90, 200, .18), transparent 65%),
+                        linear-gradient(160deg, #060b15, #03060b 60%, #050911); }
+      .bg i { position: absolute; border-radius: 50%; border: 2px solid transparent; will-change: transform; }
+      .bg i:nth-child(1) { width: 170vmax; height: 120vmax; left: -75vmax; top: -86vmax; border-bottom-color: rgba(70, 165, 255, .75);
+                           box-shadow: 0 10px 40px -6px rgba(40, 140, 255, .55), inset 0 -14px 34px -16px rgba(120, 200, 255, .5); animation: drift1 22s ease-in-out infinite alternate; }
+      .bg i:nth-child(2) { width: 150vmax; height: 110vmax; right: -92vmax; top: -22vmax; border-left-color: rgba(120, 200, 255, .55);
+                           box-shadow: -12px 0 46px -8px rgba(40, 140, 255, .45), inset 16px 0 38px -18px rgba(120, 200, 255, .4); animation: drift2 27s ease-in-out infinite alternate; }
+      .bg i:nth-child(3) { width: 190vmax; height: 130vmax; left: -60vmax; bottom: -112vmax; border-top-color: rgba(60, 150, 255, .5);
+                           box-shadow: 0 -10px 50px -8px rgba(30, 120, 255, .45); animation: drift3 31s ease-in-out infinite alternate; }
+      .bg i:nth-child(4) { width: 120vmax; height: 90vmax; left: -84vmax; top: 8vmax; border-right-color: rgba(150, 215, 255, .32);
+                           box-shadow: 10px 0 36px -10px rgba(60, 150, 255, .35); animation: drift2 36s ease-in-out infinite alternate-reverse; }
+      @keyframes drift1 { from { transform: rotate(-14deg) translate3d(0, 0, 0); } to { transform: rotate(-8deg) translate3d(3vmax, 2vmax, 0); } }
+      @keyframes drift2 { from { transform: rotate(10deg) translate3d(0, 0, 0); } to { transform: rotate(16deg) translate3d(-3vmax, 2vmax, 0); } }
+      @keyframes drift3 { from { transform: rotate(-6deg) translate3d(0, 0, 0); } to { transform: rotate(2deg) translate3d(2vmax, -3vmax, 0); } }
+
+      /* ---------- การ์ดกระจกมุมตัด ---------- */
+      .card { position: relative; isolation: isolate; padding: 22px 18px 18px; width: 100%; max-width: 420px; text-align: center; flex: none; margin-top: clamp(0px, calc((100vh - 600px) * .4), 120px); }
+      .card::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 18px; border: 1px solid transparent;
+        clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+        background:
+          linear-gradient(135deg, transparent calc(var(--c) * .7071), var(--edge) calc(var(--c) * .7071), var(--edge) calc(var(--c) * .7071 + 1.5px), transparent calc(var(--c) * .7071 + 1.5px)) border-box,
+          linear-gradient(315deg, transparent calc(var(--c) * .7071), var(--edge) calc(var(--c) * .7071), var(--edge) calc(var(--c) * .7071 + 1.5px), transparent calc(var(--c) * .7071 + 1.5px)) border-box,
+          radial-gradient(120% 60% at 50% 0%, rgba(70, 150, 255, .16), transparent 70%) padding-box,
+          linear-gradient(var(--fill), var(--fill)) padding-box,
+          linear-gradient(160deg, var(--edge), var(--edge2) 45%, var(--edge)) border-box;
+        -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+        animation: cardIn .7s var(--ease) backwards; }
+      /* แผ่นสามเหลี่ยมที่มุมตัด (บนซ้าย / ล่างขวา) */
+      .card::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+        background:
+          linear-gradient(135deg, rgba(150, 205, 255, .26) calc((var(--c) - 7px) * .7071), transparent calc((var(--c) - 7px) * .7071 + .6px)),
+          linear-gradient(315deg, var(--acc) calc((var(--c) - 7px) * .7071), transparent calc((var(--c) - 7px) * .7071 + .6px));
+        filter: drop-shadow(0 0 10px rgba(58, 160, 255, .55));
+        animation: fadeIn .9s .25s ease backwards; }
+      @keyframes cardIn { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+      @keyframes fadeIn { from { opacity: 0; } }
+      @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+      /* เนื้อหาในการ์ดค่อยๆ ขึ้นทีละชิ้นตอนเปิดหน้า (backwards = จบแล้วไม่ค้าง transform → รายชื่อที่กางลงไม่ถูกบัง) */
+      .card > * { animation: rise .6s var(--ease) backwards; }
+      .card > :nth-child(1) { animation-delay: .10s; } .card > :nth-child(2) { animation-delay: .16s; }
+      .card > :nth-child(3) { animation-delay: .22s; } .card > :nth-child(4) { animation-delay: .28s; }
+      .card > :nth-child(5) { animation-delay: .32s; } .card > :nth-child(n+6) { animation-delay: .36s; }
+      .card > :nth-child(n+9) { animation-delay: .42s; } .card > :nth-child(n+11) { animation-delay: .48s; }
+
+      .mark { position: relative; width: 40px; height: 40px; margin: 0 auto 10px; display: grid; place-items: center; border-radius: 12px; color: var(--acc2);
+              background: linear-gradient(160deg, rgba(120, 190, 255, .20), rgba(120, 190, 255, .05)); border: 1px solid rgba(150, 205, 255, .28); box-shadow: 0 6px 22px -6px rgba(58, 160, 255, .6); }
+      .mark svg { width: 20px; height: 20px; display: block; }
+      .mark::after { content: ""; position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 0 rgba(58, 160, 255, .7); animation: ping 2.2s ease-out infinite; }
+      @keyframes ping { to { box-shadow: 0 0 0 9px rgba(58, 160, 255, 0); } }
+
+      .header-title { font-size: 24px; font-weight: 700; color: #fff; margin: 0; letter-spacing: .2px; }
+      .header-title span { color: var(--acc2); }
+      .header-subtitle { font-size: 15px; font-weight: 500; color: var(--mut); margin-top: 2px; margin-bottom: 14px; }
+
+      .clock-box { padding: 12px; border-radius: 14px; margin-bottom: 16px; color: var(--txt); border: 1px solid rgba(150, 205, 255, .14);
+                   background: linear-gradient(180deg, rgba(120, 190, 255, .10), rgba(120, 190, 255, .03)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); }
+      .clock-date { font-size: 13px; font-weight: 500; margin-bottom: 2px; color: var(--mut); }
+      .clock-time { font-size: 32px; font-weight: 700; letter-spacing: 2px; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 22px rgba(58, 160, 255, .55); }
+
+      label { display: block; text-align: left; margin: 12px 0 6px; font-weight: 600; font-size: 14px; color: #c3d2e6; }
+      select { width: 100%; padding: 12px 38px 12px 12px; margin-bottom: 12px; border: 1px solid rgba(150, 205, 255, .18); border-radius: 12px; font-size: 16px; height: 48px; color: var(--txt);
+               -webkit-appearance: none; appearance: none;
+               background: rgba(255, 255, 255, .045) url("data:image/svg+xml,%3Csvg xmlns='http:%2F%2Fwww.w3.org%2F2000%2Fsvg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2393a6c0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'%2F%3E%3C%2Fsvg%3E") no-repeat right 13px center;
+               transition: border-color .25s ease, box-shadow .25s ease, background-color .25s ease; }
+      select:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px rgba(58, 160, 255, .22), 0 0 22px -4px rgba(58, 160, 255, .6); }
+      select option { background: #0c1626; color: var(--txt); }
+      select option:disabled { color: var(--dim); }
+
+      /* ช่องค้นหาชื่อ (Tom Select) */
+      .ts-wrapper { text-align: left; }
+      .ts-wrapper.single .ts-control, .ts-control { border-radius: 12px !important; padding: 12px !important; font-size: 16px !important; text-align: left; min-height: 48px !important; color: var(--txt) !important;
+                    border: 1px solid rgba(150, 205, 255, .18) !important; background: rgba(255, 255, 255, .045) !important; background-image: none !important; box-shadow: none !important;
+                    transition: border-color .25s ease, box-shadow .25s ease; }
+      .ts-wrapper.focus .ts-control { border-color: var(--acc) !important; box-shadow: 0 0 0 3px rgba(58, 160, 255, .22), 0 0 22px -4px rgba(58, 160, 255, .6) !important; }
+      .ts-control input, .ts-control .item { color: var(--txt) !important; font-size: 16px !important; }
+      .ts-control input::placeholder { color: var(--dim) !important; }
+      .ts-wrapper.single .ts-control::after { border-color: var(--mut) transparent transparent !important; }
+      .ts-wrapper.single.dropdown-active .ts-control::after { border-color: transparent transparent var(--mut) !important; }
+      .ts-dropdown { border-radius: 12px !important; text-align: left; z-index: 100 !important; margin-top: 6px !important; overflow: hidden; color: var(--txt) !important;
+                     background: rgba(10, 19, 34, .97) !important; border: 1px solid rgba(150, 205, 255, .22) !important; box-shadow: 0 18px 44px rgba(0, 0, 0, .6) !important;
+                     animation: dropIn .22s var(--ease); transform-origin: top center; }
+      .ts-dropdown .option, .ts-dropdown .no-results { padding: 11px 12px !important; font-size: 16px; color: var(--txt); }
+      .ts-dropdown .no-results { color: var(--mut); }
+      .ts-dropdown .active { background: rgba(58, 160, 255, .20) !important; color: #fff !important; }
+      .ts-dropdown .highlight { background: rgba(58, 160, 255, .35) !important; color: #fff; border-radius: 3px; }
+      @keyframes dropIn { from { opacity: 0; transform: translateY(-6px) scaleY(.96); } }
+
+      /* ---------- ปุ่ม ---------- */
+      .btn-submit, .btn-choice, .btn-close, .btn-secondary, .hint-link { position: relative; overflow: hidden; isolation: isolate; -webkit-user-select: none; user-select: none;
+        transition: transform .18s var(--ease), box-shadow .25s ease, background-color .25s ease, border-color .25s ease, filter .25s ease; }
+      .btn-submit:active, .btn-choice:active, .btn-close:active, .btn-secondary:active, .hint-link:active { transform: scale(.975); }
+      .btn-submit { width: 100%; padding: 14px; color: #fff; border: none; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 16px;
+                    background: linear-gradient(180deg, #4fb0ff, #1f86ee); box-shadow: 0 10px 28px -8px rgba(40, 140, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .35); }
+      .btn-submit:active { filter: brightness(.92); }
+      /* กำลังทำงาน (ปุ่มถูกปิดชั่วคราว): รางมืด + แถบสีน้ำเงินไหลผ่าน */
+      .btn-submit:disabled, .btn-choice:disabled { background: rgba(120, 190, 255, .10); border-color: transparent; color: #cfe4ff; cursor: progress; box-shadow: inset 0 0 0 1px rgba(150, 205, 255, .18); transform: none; }
+      .btn-submit:disabled::before, .btn-choice:disabled::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; width: 55%; border-radius: inherit;
+        background: linear-gradient(90deg, transparent, rgba(58, 160, 255, .85) 45%, rgba(134, 204, 255, .95) 55%, transparent); animation: sweep 1.25s ease-in-out infinite; }
+      @keyframes sweep { from { transform: translateX(-110%); } to { transform: translateX(200%); } }
+
+      #status { margin-top: 12px; font-size: 14px; font-weight: 600; min-height: 20px; color: var(--acc2); }
+      #status.error, .error { color: var(--err); }
+      #appVer { color: var(--dim) !important; }
+
+      /* ---------- หน้าต่างแจ้งผล ---------- */
+      .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; justify-content: center; align-items: center; z-index: 1000; padding: 20px;
+                       --m: var(--acc); --mg: 58, 160, 255;
+                       background: radial-gradient(60% 45% at 50% 50%, rgba(var(--mg), .20), transparent 70%), rgba(2, 5, 10, .66);
+                       -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); animation: fadeIn .28s ease; }
+      #successModal { --m: var(--ok); --mg: 52, 211, 153; }
+      #errorModal { --m: var(--err); --mg: 255, 107, 107; }
+      #confirmModal { --m: var(--warn); --mg: 251, 191, 36; }
+      .modal-box { position: relative; padding: 24px; border-radius: 18px; text-align: center; width: 100%; max-width: 330px; color: var(--txt); border: 1px solid transparent;
+        clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+        background:
+          linear-gradient(135deg, transparent calc(var(--c) * .7071), rgba(var(--mg), .55) calc(var(--c) * .7071), rgba(var(--mg), .55) calc(var(--c) * .7071 + 1.5px), transparent calc(var(--c) * .7071 + 1.5px)) border-box,
+          linear-gradient(315deg, transparent calc(var(--c) * .7071), rgba(var(--mg), .55) calc(var(--c) * .7071), rgba(var(--mg), .55) calc(var(--c) * .7071 + 1.5px), transparent calc(var(--c) * .7071 + 1.5px)) border-box,
+          radial-gradient(120% 55% at 50% 0%, rgba(var(--mg), .20), transparent 70%) padding-box,
+          linear-gradient(rgba(9, 17, 31, .93), rgba(9, 17, 31, .93)) padding-box,
+          linear-gradient(160deg, rgba(var(--mg), .60), rgba(var(--mg), .10) 45%, rgba(var(--mg), .45)) border-box;
+        animation: popIn .42s var(--spring); }
+      @keyframes popIn { 0% { transform: translateY(14px) scale(.92); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+      /* ตอนปิด: เงาของหน้าต่างเดิมค่อยๆ จางออก (ตัวจริงปิดทันทีเหมือนเดิม) */
+      .modal-overlay.ghost { z-index: 999; pointer-events: none; animation: fadeOut .24s ease forwards; }
+      .modal-overlay.ghost .modal-box { animation: popOut .24s ease forwards; }
+      .modal-overlay.ghost * { animation-iteration-count: 1 !important; }
+      @keyframes fadeOut { to { opacity: 0; } }
+      @keyframes popOut { to { transform: translateY(8px) scale(.96); opacity: 0; } }
+
+      .modal-icon-success, .modal-icon-error, .modal-icon-warn { position: relative; width: 62px; height: 62px; margin: 8px auto 16px; display: grid; place-items: center; border-radius: 18px;
+        font-size: 30px; line-height: 1; font-weight: 700; color: #fff; background: linear-gradient(160deg, rgba(var(--mg), .95), rgba(var(--mg), .55));
+        box-shadow: 0 10px 32px -6px rgba(var(--mg), .7), inset 0 1px 0 rgba(255, 255, 255, .4); animation: iconIn .55s .08s var(--spring) backwards; }
+      .modal-icon-warn { color: #1c1300; }
+      .modal-icon-success::before, .modal-icon-success::after, .modal-icon-error::before, .modal-icon-warn::before { content: ""; position: absolute; inset: -2px; border-radius: 20px; border: 1.5px solid rgba(var(--mg), .65); opacity: 0; animation: ring 1.9s .35s ease-out infinite; }
+      .modal-icon-success::after { animation-delay: .95s; }
+      @keyframes iconIn { from { transform: scale(.3) rotate(-12deg); opacity: 0; } }
+      @keyframes ring { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.75); opacity: 0; } }
+
+      .modal-title { font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+      #successModal .modal-title { color: #a7f3d0; }
+      #errorModal .modal-title { color: #ffb4b4 !important; }
+      .modal-desc { font-size: 14px; color: var(--mut); margin-bottom: 18px; line-height: 1.5; white-space: pre-line; }
+      .modal-name { font-size: 17px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+      .modal-box > * { animation: rise .45s .08s var(--ease) backwards; }
+      .modal-box > :nth-child(n+3) { animation-delay: .14s; } .modal-box > :nth-child(n+5) { animation-delay: .2s; }
+
+      .btn-close { width: 100%; color: #fff; border: none; padding: 13px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer;
+                   background: linear-gradient(180deg, rgba(var(--mg), .95), rgba(var(--mg), .68)); box-shadow: 0 10px 26px -10px rgba(var(--mg), .8), inset 0 1px 0 rgba(255, 255, 255, .3); }
+      #successModal .btn-close { color: #04221a; }
+
+      /* สถานะวันนี้ของคนที่เลือก */
+      #todayStatus { text-align: left; font-size: 14px; font-weight: 600; border-radius: 12px; padding: 0; margin: -4px 0 4px; min-height: 0; border: 1px solid transparent; white-space: pre-line; line-height: 1.45; }
+      #todayStatus.show { padding: 10px 12px; margin: 2px 0 6px; animation: statusIn .45s var(--ease) backwards; }
+      #todayStatus.ok { background: rgba(52, 211, 153, .12); border-color: rgba(52, 211, 153, .28); color: #86efc4; }
+      #todayStatus.warn { background: rgba(251, 191, 36, .11); border-color: rgba(251, 191, 36, .28); color: #fcd772; }
+      #todayStatus.done { background: rgba(58, 160, 255, .13); border-color: rgba(58, 160, 255, .30); color: #a9d8ff; }
+      #todayStatus.wait { color: var(--mut); padding: 6px 2px; animation: pulse 1.2s ease-in-out infinite alternate; }
+      @keyframes statusIn { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+      @keyframes pulse { from { opacity: .45; } to { opacity: 1; } }
+
+      .btn-choice { width: 100%; padding: 13px 12px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px; border: 1px solid transparent; color: #fff; line-height: 1.35;
+                    background: linear-gradient(180deg, #4fb0ff, #1f86ee); box-shadow: 0 10px 26px -10px rgba(40, 140, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .32); }
+      .btn-choice.alt { background: rgba(255, 255, 255, .05); color: var(--acc2); border-color: rgba(150, 205, 255, .30); box-shadow: none; }
+      .btn-choice span { opacity: .85; }
+      .btn-link { background: none; border: none; color: var(--mut); font-size: 14px; margin-top: 12px; padding: 4px 8px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; transition: color .2s ease; }
+      .btn-link:active { color: #fff; }
+
+      /* ลงเวลาเข้างานย้อนหลัง */
+      .btn-secondary { width: 100%; padding: 12px; background: rgba(255, 255, 255, .04); color: var(--acc2); border: 1px solid rgba(150, 205, 255, .24); border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+      .btn-secondary:active { background: rgba(58, 160, 255, .16); }
+      #backHint { text-align: left; }
+      .hint-link { display: block; width: 100%; text-align: left; margin: 2px 0 6px; padding: 10px 12px; border: 1px solid rgba(251, 191, 36, .30); border-radius: 12px; background: rgba(251, 191, 36, .11); color: #fcd772; font-size: 14px; font-weight: 600; line-height: 1.4; cursor: pointer; animation: statusIn .45s .06s var(--ease) backwards; }
+      .hint-link u { font-weight: 700; color: #ffe49a; text-underline-offset: 3px; }
+      .modal-box.form { max-width: 360px; max-height: 100%; overflow-y: auto; text-align: left; padding: 20px 18px; scrollbar-width: none; }
+      .modal-box.form::-webkit-scrollbar { display: none; }
+      .modal-box.form .modal-title, .modal-box.form .modal-name, .modal-box.form .btn-link { text-align: center; }
+      .modal-box.form .modal-title { font-size: 18px; margin-bottom: 4px; }
+      .modal-box.form label { margin-top: 10px; }
+      .modal-box.form .btn-link { display: block; margin-left: auto; margin-right: auto; }
+      .bd-time { display: flex; align-items: center; gap: 8px; }
+      .bd-time select { margin-bottom: 0; flex: 1; min-width: 0; }
+      .bd-time span { font-size: 17px; font-weight: 700; color: #c3d2e6; }
+      .bd-info { font-size: 13px; color: var(--mut); margin: -6px 0 2px; line-height: 1.4; }
+      .bd-summary { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(58, 160, 255, .14); border: 1px solid rgba(58, 160, 255, .32); color: #b5ddff; font-size: 15px; font-weight: 700; line-height: 1.45; white-space: pre-line; text-align: center; transition: background-color .3s ease, border-color .3s ease, color .3s ease; }
+      .bd-summary.empty { background: rgba(255, 255, 255, .04); border-color: rgba(150, 205, 255, .12); color: var(--mut); font-weight: 600; font-size: 14px; }
+      .bd-error { display: none; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 107, 107, .12); border: 1px solid rgba(255, 107, 107, .34); color: #ffb4b4; font-size: 14px; font-weight: 600; line-height: 1.45; white-space: pre-line; animation: shake .4s ease; }
+      .bd-note { font-size: 12px; color: var(--dim); margin-top: 10px; line-height: 1.45; text-align: center; }
+      @keyframes shake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+
+      /* จอเล็ก: ปุ่มไม่ตัดบรรทัด / จอเตี้ยไม่ต้องเลื่อน */
+      @media (max-width: 360px) { .btn-secondary { font-size: 13.5px; padding: 12px 4px; } .card { padding-left: 16px; padding-right: 16px; } }
+      @media (max-height: 680px) { .mark { display: none; } .header-subtitle { margin-bottom: 10px; } .clock-box { padding: 9px; margin-bottom: 10px; } .clock-time { font-size: 28px; } }
+
+      /* เครื่องที่ตั้ง "ลดการเคลื่อนไหว" = ไม่มีอนิเมชัน */
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+    <div class="app">
+    <div class="card">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+      <h1 class="header-title">2NK <span>Part Time</span></h1>
+      <div class="header-subtitle">ลงเวลาเข้า - ออก</div>
+
+      <div class="clock-box">
+        <div id="clockDate" class="clock-date">กำลังโหลดวันที่...</div>
+        <div id="clockTime" class="clock-time">00:00:00</div>
+      </div>
+
+      <label for="empName">ชื่อ-นามสกุล:</label>
+      <select id="empName" placeholder="พิมพ์ค้นหาหรือเลือกชื่อ...">
+        <option value="">-- กำลังโหลดรายชื่อ... --</option>
+      </select>
+      <div id="todayStatus"></div>
+      <div id="backHint"></div>
+
+      <label for="workStatus">สถานะการลงเวลา:</label>
+      <select id="workStatus">
+        <option value="เข้างาน">เข้างาน</option>
+        <option value="ออกงาน">ออกงาน</option>
+      </select>
+
+      <button id="btnSubmit" class="btn-submit" onclick="submitData()">บันทึกเวลาเข้า-ออกงาน</button>
+      <button id="btnBackdate" class="btn-secondary" onclick="openBackdate()">ลืมลงเวลาเข้างาน? ลงเวลาย้อนหลัง</button>
+      <div id="status"></div>
+      <div id="appVer" style="margin-top:10px;font-size:11px;"></div>
+    </div>
+    </div>
+
+    <!-- Modal สำเร็จ -->
+    <div id="successModal" class="modal-overlay">
+      <div class="modal-box">
+        <div class="modal-icon-success">✓</div>
+        <div id="successModalTitle" class="modal-title">ลงเวลาสำเร็จ</div>
+        <div id="successModalName" class="modal-name"></div>
+        <div id="successModalDesc" class="modal-desc">บันทึกข้อมูลเรียบร้อยแล้ว</div>
+        <button id="successBackdateBtn" class="btn-choice" style="display:none; margin: 0 0 10px;" onclick="closeModal('successModal'); openBackdate(lastForgotName)">ลงเวลาเข้างานย้อนหลัง<br><span style="font-weight:500;font-size:13px">ใส่เวลาที่มาถึงจริงของวันนี้</span></button>
+        <button class="btn-close" onclick="closeModal('successModal')">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+
+    <!-- Modal ลงเวลาเข้างานย้อนหลัง: เลือกวันที่ + เวลา แล้วกดยืนยัน -->
+    <div id="backdateModal" class="modal-overlay">
+      <div class="modal-box form">
+        <div class="modal-title">ลงเวลาเข้างานย้อนหลัง</div>
+        <div id="bdName" class="modal-name"></div>
+        <div id="bdLoading" class="modal-desc" style="text-align:center; margin: 14px 0;">กำลังโหลด...</div>
+        <div id="bdForm" style="display:none">
+          <label for="bdDate">วันที่ที่ลืมลงเวลาเข้างาน:</label>
+          <select id="bdDate" onchange="bdUpdate()"></select>
+          <div id="bdDayInfo" class="bd-info"></div>
+          <label for="bdHour">เวลาที่มาถึงจริง:</label>
+          <div class="bd-time">
+            <select id="bdHour" onchange="bdUpdate()"></select><span>:</span>
+            <select id="bdMin" onchange="bdUpdate()"></select><span>น.</span>
+          </div>
+          <div id="bdSummary" class="bd-summary empty"></div>
+          <div id="bdError" class="bd-error"></div>
+          <button id="bdConfirm" class="btn-choice" style="margin-top:14px" onclick="submitBackdate()">ยืนยันลงเวลาเข้างานย้อนหลัง</button>
+          <div class="bd-note">ยืนยันแล้วแก้เองไม่ได้ · ระบบบันทึกว่าเป็นการลงเวลาย้อนหลังให้หัวหน้าเห็น</div>
+        </div>
+        <button id="bdCancel" class="btn-link" onclick="closeBackdate()">ยกเลิก</button>
+      </div>
+    </div>
+
+    <!-- Modal ไม่สำเร็จ (นอกระยะ / GPS / เน็ต) — ยังไม่ได้บันทึก -->
+    <div id="errorModal" class="modal-overlay">
+      <div class="modal-box">
+        <div class="modal-icon-error">✕</div>
+        <div class="modal-title">ยังไม่ได้บันทึกเวลา</div>
+        <div id="errorModalDesc" class="modal-desc">คุณอยู่ห่างจากสถานที่ทำงานเกินไป</div>
+        <button class="btn-close btn-close-error" onclick="closeModal('errorModal'); submitData()">ลองใหม่อีกครั้ง</button>
+        <button class="btn-link" onclick="closeModal('errorModal')">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+
+    <!-- Modal ถามยืนยัน: กดออกงานแต่วันนี้ยังไม่มีเวลาเข้างาน -->
+    <div id="confirmModal" class="modal-overlay">
+      <div class="modal-box">
+        <div class="modal-icon-warn">⚠</div>
+        <div class="modal-title">วันนี้ยังไม่มีเวลาเข้างาน</div>
+        <div id="confirmModalName" class="modal-name"></div>
+        <div class="modal-desc">ระบบไม่พบการลงเวลาเข้างานของวันนี้<br>ลืมลงเวลาเข้างานตอนมาทำงานหรือเปล่า?</div>
+        <button class="btn-choice" onclick="confirmChoice('forgotIn')">ใช่ ลืมลงเข้างาน<br><span style="font-weight:500;font-size:13px">บันทึกเป็น "ออกงาน" ก่อน แล้วใส่เวลาเข้างานย้อนหลัง</span></button>
+        <button class="btn-choice alt" onclick="confirmChoice('asIn')">ไม่ใช่ เพิ่งมาทำงาน<br><span style="font-weight:500;font-size:13px">บันทึกเป็น "เข้างาน"</span></button>
+        <button class="btn-link" onclick="confirmChoice('')">ยกเลิก ยังไม่บันทึก</button>
+      </div>
+    </div>
+
+    <script>
+      var tomSelectInstance = null;
+
+      /* ---------- เปิดจาก GitHub Pages (ไม่ได้อยู่ในหน้า /exec ของ Google) ----------
+         ไม่มี google.script.run → ทำตัวแทนที่ส่งคำสั่งไปที่เว็บแอปเดิม (doPost ใน รหัส.gs) โค้ดส่วนอื่นจึงใช้เหมือนเดิมทุกบรรทัด */
+      var API_URL = 'https:\/\/script.google.com/macros/s/AKfycbyp02Msz3fFgrpmqHmjZVZgcge8pAmElmjw4nIyO0oAUQcTWRtm6NplzaakyujMaLA/exec';
+      var API_FNS = ['getEmployeeNames', 'getAppVersion', 'getTodayStatus', 'getBackdateInfo', 'saveData', 'saveBackdate', 'logClientFail'];
+      function makeRemoteRun(url) {
+        function runner(ok, fail) {
+          var r = {
+            withSuccessHandler: function(f) { return runner(f, fail); },
+            withFailureHandler: function(f) { return runner(ok, f); }
+          };
+          API_FNS.forEach(function(name) {
+            r[name] = function() {
+              var args = Array.prototype.slice.call(arguments);
+              fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: name, args: args }) })
+                .then(function(res) { return res.json(); })
+                .then(function(j) {
+                  if (!j || !j.ok) throw new Error((j && j.error) || 'เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง');
+                  return j.result;
+                })
+                .then(function(v) { if (ok) ok(v); }, function(err) { if (fail) fail(err); });
+            };
+          });
+          return r;
+        }
+        return runner(null, null);
+      }
+      if (!(window.google && google.script && google.script.run)) {
+        window.google = { script: { run: makeRemoteRun(API_URL) } };
+      }
+
+      /* ---------- ล็อกหน้าจอ (เฉพาะการสัมผัส ไม่เกี่ยวกับการลงเวลา) ----------
+         นิ้วลากบนจอ = ไม่ให้หน้าเว็บ/หน้าของ Google ที่ครอบอยู่ เลื่อนหรือเด้งตาม
+         ยกเว้นลากในกรอบที่เลื่อนได้จริง (รายชื่อที่กางลง, ฟอร์มที่ยาวกว่าจอ) และหยุดที่ขอบกรอบ ไม่ส่งแรงต่อไปที่หน้า */
+      (function lockScreen() {
+        var startY = 0;
+        function scroller(node) {
+          for (var n = node; n && n.nodeType === 1 && n !== document.documentElement; n = n.parentNode) {
+            if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) return n;
+          }
+          return null;
+        }
+        document.addEventListener('touchstart', function(e) { if (e.touches.length === 1) startY = e.touches[0].clientY; }, { passive: true });
+        document.addEventListener('touchmove', function(e) {
+          if (e.touches.length > 1) { e.preventDefault(); return; }          // สองนิ้ว = ซูม
+          var box = scroller(e.target);
+          if (!box) { e.preventDefault(); return; }                          // ไม่มีอะไรให้เลื่อน = จอนิ่ง
+          var dy = e.touches[0].clientY - startY;
+          var atTop = box.scrollTop <= 0, atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 1;
+          if ((dy > 0 && atTop) || (dy < 0 && atEnd)) e.preventDefault();    // สุดขอบแล้ว ไม่เด้งต่อ
+        }, { passive: false });
+        ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(t) {
+          document.addEventListener(t, function(e) { e.preventDefault(); }, { passive: false });
+        });
+      })();
+
+      window.onload = function() {
+        startRealtimeClock();
+
+        google.script.run
+          .withSuccessHandler(populateDropdown)
+          .withFailureHandler(function(err) {
+            document.getElementById('status').innerText = 'โหลดรายชื่อไม่สำเร็จ: ' + err;
+            document.getElementById('status').className = 'error';
+          })
+          .getEmployeeNames();
+
+        // แสดงเวอร์ชันโค้ดที่ลิงก์นี้ใช้อยู่ (ตรวจได้ทันทีว่า Deploy ล่าสุดแล้วหรือยัง)
+        google.script.run
+          .withSuccessHandler(function(v) { document.getElementById('appVer').innerText = 'v' + v; })
+          .getAppVersion();
+
+        flushFailLogs();
+      };
+
+      /* ---------- บันทึกการกดที่ไปไม่ถึงการบันทึก (GPS ไม่ได้ / เน็ตหลุด) ----------
+         เก็บไว้ในเครื่องก่อน แล้วส่งขึ้น "ประวัติการสแกน" เมื่อเน็ตกลับมา — หัวหน้าจะแยกได้ว่ากดแล้วแต่ไม่ผ่าน หรือไม่ได้กด */
+      var FAIL_KEY = 'checkin.failLogs';
+      function readFails() { try { return JSON.parse(localStorage.getItem(FAIL_KEY)) || []; } catch (e) { return []; } }
+      function writeFails(list) { try { localStorage.setItem(FAIL_KEY, JSON.stringify(list.slice(-20))); } catch (e) {} }
+      function logFail(name, status, reason) {
+        var when = new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' });
+        var list = readFails(); list.push({ name: name, status: status, reason: reason, when: when }); writeFails(list);
+        flushFailLogs();
+      }
+      function flushFailLogs() {
+        var list = readFails(); if (!list.length) return;
+        var item = list[0];
+        google.script.run
+          .withSuccessHandler(function() { writeFails(readFails().slice(1)); flushFailLogs(); })
+          .withFailureHandler(function() {}) // ยังไม่มีเน็ต — เก็บไว้ส่งครั้งหน้า
+          .logClientFail(item.name, item.status, item.reason, item.when);
+      }
+
+      /* ---------- สถานะวันนี้ของคนที่เลือก ---------- */
+      var statusSeq = 0;
+      function showTodayStatus(name) {
+        var box = document.getElementById('todayStatus');
+        var seq = ++statusSeq;
+        document.getElementById('backHint').innerHTML = '';
+        if (!name) { box.className = ''; box.innerText = ''; return; }
+        box.className = 'wait'; box.innerText = 'กำลังตรวจการลงเวลาวันนี้...';
+        google.script.run
+          .withSuccessHandler(function(st) {
+            if (seq !== statusSeq) return;
+            renderTodayStatus(st);
+          })
+          .withFailureHandler(function() {
+            if (seq !== statusSeq) return;
+            box.className = ''; box.innerText = '';
+          })
+          .getTodayStatus(name);
+      }
+      function renderTodayStatus(st) {
+        var box = document.getElementById('todayStatus');
+        var ws = document.getElementById('workStatus');
+        if (st && st.in && st.out) {
+          box.className = 'show done'; box.innerText = '✓ วันนี้ลงแล้ว เข้า ' + st.in + ' น. · ออก ' + st.out + ' น.\n(กด "ออกงาน" อีกครั้งจะใช้เวลาออกล่าสุด)';
+          ws.value = 'ออกงาน';
+        } else if (st && st.in) {
+          box.className = 'show ok'; box.innerText = '✓ วันนี้ลงเข้างานแล้ว ' + st.in + ' น.';
+          ws.value = 'ออกงาน';
+        } else if (st && st.out) {
+          box.className = 'show warn'; box.innerText = '⚠ วันนี้ไม่มีเวลาเข้างาน (มีแต่เวลาออก ' + st.out + ' น.)';
+          ws.value = 'ออกงาน';
+          addBackHint('วันนี้', '');
+        } else {
+          box.className = 'show warn'; box.innerText = '⚠ วันนี้ยังไม่ได้ลงเวลาเข้างาน';
+          ws.value = 'เข้างาน';
+        }
+        // วันก่อนหน้าที่มีแต่เวลาออก ไม่มีเวลาเข้า → ชวนลงย้อนหลัง
+        ((st && st.missingIn) || []).forEach(function(m) { addBackHint(m.label, m.date); });
+      }
+      function addBackHint(label, date) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'hint-link';
+        b.appendChild(document.createTextNode('⚠ ' + label + ' ไม่มีเวลาเข้างาน — '));
+        var u = document.createElement('u'); u.textContent = 'กดเพื่อลงเวลาย้อนหลัง'; b.appendChild(u);
+        b.onclick = function() { openBackdate('', date); };
+        document.getElementById('backHint').appendChild(b);
+      }
+
+      /* ---------- ลงเวลาเข้างานย้อนหลัง (ลืมลงเวลาเข้า): เลือกวันที่ + เวลา แล้วกดยืนยัน ---------- */
+      var BD = { name: '', info: null, busy: false, seq: 0 };
+      var lastForgotName = ''; // คนที่เพิ่งกด "ลืมลงเข้างาน" — ปุ่มในหน้าต่างสำเร็จพาไปใส่เวลาเข้าต่อ
+      function el(id) { return document.getElementById(id); }
+      function pad2(n) { return ('0' + n).slice(-2); }
+      function toMin(t) { var m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+
+      function openBackdate(name, preferDate) {
+        name = name || el('empName').value;
+        if (!name) { alert('กรุณาเลือกชื่อพนักงานก่อน'); return; }
+        BD.name = name; BD.info = null; bdBusy(false);
+        var seq = ++BD.seq;
+        el('bdName').innerText = name;
+        el('bdLoading').innerText = 'กำลังโหลด...';
+        el('bdLoading').style.display = 'block';
+        el('bdForm').style.display = 'none';
+        showModal('backdateModal');
+        try {
+          google.script.run
+            .withSuccessHandler(function(info) {
+              if (seq !== BD.seq) return;
+              BD.info = info;
+              renderBackdate(preferDate);
+            })
+            .withFailureHandler(function() {
+              if (seq !== BD.seq) return;
+              el('bdLoading').innerText = 'โหลดข้อมูลไม่สำเร็จ (อินเทอร์เน็ตหลุดหรือช้า)\nกดยกเลิกแล้วลองใหม่';
+            })
+            .getBackdateInfo(name);
+        } catch (e) {
+          // หน้าเว็บใหม่แต่โค้ดฝั่งเซิร์ฟเวอร์ (รหัส.gs) ยังเป็นรุ่นเก่า
+          el('bdLoading').innerText = 'ระบบยังไม่รองรับการลงเวลาย้อนหลัง\nกรุณาแจ้งหัวหน้า (ต้องอัปเดต รหัส.gs)';
+        }
+      }
+
+      function closeBackdate() {
+        if (BD.busy) return; // กำลังบันทึกอยู่ รอผลก่อน
+        BD.seq++;
+        closeModal('backdateModal');
+      }
+
+      function renderBackdate(preferDate) {
+        var days = (BD.info && BD.info.days) || [];
+        var free = days.filter(function(d) { return !d.in; });
+        if (!free.length) {
+          el('bdLoading').innerText = 'ทุกวันในช่วง ' + BD.info.maxDays + ' วันล่าสุดมีเวลาเข้างานครบแล้ว\nถ้าเวลาไม่ถูกต้องกรุณาแจ้งหัวหน้า';
+          return;
+        }
+        var sel = el('bdDate');
+        sel.innerHTML = '';
+        days.forEach(function(d) {
+          var opt = document.createElement('option');
+          opt.value = d.date;
+          opt.text = d.label + (d.in ? ' — ลงเข้าแล้ว ' + d.in + ' น.' : d.out ? ' — ไม่มีเวลาเข้า' : '');
+          if (d.in) opt.disabled = true;
+          sel.appendChild(opt);
+        });
+        // เลือกวันให้ก่อน: วันที่กดมาจากคำเตือน → วันที่มีแต่เวลาออก (ลืมลงเข้าแน่ๆ) → วันล่าสุดที่ยังไม่มีเวลาเข้า
+        var want = free.filter(function(d) { return d.date === preferDate; })[0] ||
+                   free.filter(function(d) { return d.out; })[0] || free[0];
+        sel.value = want.date;
+
+        var hh = el('bdHour'), mm = el('bdMin');
+        if (!hh.options.length) {
+          hh.appendChild(new Option('ชม.', ''));
+          for (var h = 0; h < 24; h++) hh.appendChild(new Option(pad2(h), pad2(h)));
+          mm.appendChild(new Option('นาที', ''));
+          for (var m = 0; m < 60; m++) mm.appendChild(new Option(pad2(m), pad2(m)));
+        }
+        hh.value = ''; mm.value = '';
+        el('bdLoading').style.display = 'none';
+        el('bdForm').style.display = 'block';
+        bdUpdate();
+      }
+
+      function bdDay() {
+        var v = el('bdDate').value;
+        return ((BD.info && BD.info.days) || []).filter(function(d) { return d.date === v; })[0] || null;
+      }
+
+      function bdUpdate() {
+        var d = bdDay(), h = el('bdHour').value, m = el('bdMin').value;
+        bdError('');
+        if (!d) return;
+        el('bdDayInfo').innerText = d.out
+          ? 'วันนั้นลงเวลาออกงานไว้ ' + d.out + ' น. — เวลาเข้างานต้องก่อนเวลานี้'
+          : (d.date === BD.info.today ? 'วันนี้ยังไม่ได้ลงเวลาเข้างาน' : 'วันนั้นยังไม่มีการลงเวลา');
+        var sum = el('bdSummary');
+        if (h !== '' && m !== '') {
+          sum.className = 'bd-summary';
+          sum.innerText = 'จะบันทึก: เข้างาน ' + d.label + '\nเวลา ' + h + ':' + m + ' น.';
+        } else {
+          sum.className = 'bd-summary empty';
+          sum.innerText = 'เลือกเวลาที่มาถึงจริง (ชั่วโมงและนาที)';
+        }
+      }
+
+      function bdError(text) {
+        var box = el('bdError');
+        box.innerText = text || '';
+        box.style.display = text ? 'block' : 'none';
+      }
+
+      function bdBusy(on, text) {
+        BD.busy = !!on;
+        el('bdConfirm').disabled = !!on;
+        el('bdConfirm').innerText = on ? (text || 'กำลังบันทึก...') : 'ยืนยันลงเวลาเข้างานย้อนหลัง';
+        el('bdCancel').style.visibility = on ? 'hidden' : 'visible';
+      }
+
+      function submitBackdate() {
+        if (BD.busy) return;
+        var d = bdDay(), h = el('bdHour').value, m = el('bdMin').value;
+        if (!d) { bdError('กรุณาเลือกวันที่'); return; }
+        if (h === '' || m === '') { bdError('กรุณาเลือกเวลาที่มาถึงให้ครบ (ชั่วโมงและนาที)'); return; }
+        var time = h + ':' + m, name = BD.name;
+        var outMin = toMin(d.out);
+        if (outMin !== null && toMin(time) >= outMin) {
+          bdError('เวลาเข้างาน ' + time + ' น. ต้องก่อนเวลาออกงานของวันนั้น (' + d.out + ' น.)'); return;
+        }
+        bdError('');
+        bdBusy(true, 'กำลังดึงพิกัด GPS...');
+        getPosition(function(lat, lng) {
+          bdBusy(true, 'กำลังบันทึก...');
+          sendBackdate(name, d.date, time, lat, lng, 0);
+        }, function(reason) {
+          bdBusy(false);
+          bdError('ยังไม่ได้บันทึก — ดึงตำแหน่ง GPS ไม่ได้ (' + reason + ')\nเปิด "ตำแหน่ง/Location" ของมือถือ แล้วกดยืนยันอีกครั้ง');
+          logFail(name, 'เข้างานย้อนหลัง', reason);
+        }, function(note) { bdBusy(true, note); });
+      }
+
+      function sendBackdate(name, date, time, lat, lng, attempt) {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (!res.success && attempt < 1 && /ล็อก|Lock/i.test(res.message || '')) {
+              bdBusy(true, 'คนกดพร้อมกันเยอะ กำลังลองอีกครั้ง...');
+              setTimeout(function() { sendBackdate(name, date, time, lat, lng, attempt + 1); }, 1500);
+              return;
+            }
+            bdBusy(false);
+            if (res.success) {
+              BD.seq++;
+              closeModal('backdateModal');
+              el('successModalTitle').innerText = 'ลงเวลาเข้างานย้อนหลังสำเร็จ';
+              el('successModalName').innerText = name;
+              el('successModalDesc').innerText = res.message || 'บันทึกข้อมูลเรียบร้อยแล้ว';
+              el('successBackdateBtn').style.display = 'none';
+              showModal('successModal');
+              if (tomSelectInstance) tomSelectInstance.clear();
+            } else {
+              bdError('ยังไม่ได้บันทึก — ' + (res.isOutOfRange
+                ? 'คุณอยู่ห่างจากสถานที่ทำงานเกินไป (ระยะปัจจุบัน: ' + res.distance + ' เมตร)\nการลงเวลาย้อนหลังต้องทำที่ออฟฟิศ'
+                : (res.message || 'เกิดข้อผิดพลาด')));
+            }
+          })
+          .withFailureHandler(function(err) {
+            bdBusy(false);
+            bdError('ยังไม่ได้บันทึก — ส่งข้อมูลไม่สำเร็จ (อินเทอร์เน็ตหลุดหรือช้า)\nตรวจเน็ต/Wi-Fi แล้วกดยืนยันอีกครั้ง');
+            logFail(name, 'เข้างานย้อนหลัง', 'เน็ตหลุด/ส่งข้อมูลไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+          })
+          .saveBackdate(name, date, time, lat, lng);
+      }
+
+      function startRealtimeClock() {
+        function updateClock() {
+          var now = new Date();
+          var optionsDate = { timeZone: 'Asia/Bangkok', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+          var optionsTime = { timeZone: 'Asia/Bangkok', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' };
+
+          document.getElementById('clockDate').innerText = now.toLocaleDateString('th-TH', optionsDate);
+          document.getElementById('clockTime').innerText = now.toLocaleTimeString('th-TH', optionsTime);
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+      }
+
+      function populateDropdown(names) {
+        var select = document.getElementById('empName');
+        select.innerHTML = '';
+
+        if (!names || names.length === 0) {
+          select.innerHTML = '<option value="">-- ไม่พบรายชื่อพนักงาน --</option>';
+          return;
+        }
+
+        var defaultOpt = document.createElement('option');
+        defaultOpt.value = '';
+        defaultOpt.text = '';
+        select.appendChild(defaultOpt);
+
+        names.forEach(function(name) {
+          var opt = document.createElement('option');
+          opt.value = name;
+          opt.text = name;
+          select.appendChild(opt);
+        });
+
+        tomSelectInstance = new TomSelect('#empName', {
+          create: false,
+          sortField: { field: "text", order: "asc" },
+          placeholder: "พิมพ์ค้นหาชื่อ...",
+          onChange: function(value) { showTodayStatus(value); }
+        });
+      }
+
+      function submitData() {
+        var name = document.getElementById('empName').value;
+        var status = document.getElementById('workStatus').value;
+        var btn = document.getElementById('btnSubmit');
+        var statusDiv = document.getElementById('status');
+
+        if (!name) {
+          alert('กรุณาเลือกชื่อพนักงาน');
+          return;
+        }
+
+        btn.disabled = true;
+        statusDiv.innerText = 'กำลังดึงพิกัด GPS...';
+        statusDiv.className = '';
+
+        getPosition(function(userLat, userLng) {
+          statusDiv.innerText = 'กำลังตรวจสอบระยะทางและบันทึกเวลา...';
+          sendSave(name, status, userLat, userLng, '', 0);
+        }, function(reason) {
+          // GPS ไม่ได้ = ยังไม่ได้บันทึก → หน้าต่างแดงใหญ่ (เดิมเป็นข้อความเล็กใต้ปุ่ม พนักงานไม่ทันเห็นแล้วเดินไป)
+          failNotSaved(name, status, reason,
+            'ดึงตำแหน่ง GPS ไม่ได้ (' + reason + ')\n\nให้เปิด "ตำแหน่ง/Location" ของมือถือ และอนุญาตให้เบราว์เซอร์ใช้ตำแหน่ง แล้วกดลองใหม่');
+        });
+      }
+
+      // ดึง GPS: ลองแบบแม่นยำก่อน ไม่ได้ลองแบบปกติอีกครั้ง (ในอาคารแบบแม่นยำมักหมดเวลา)
+      // note (ไม่บังคับ) = ที่แสดงข้อความระหว่างรอ; ไม่ส่งมา = ข้อความใต้ปุ่มบันทึก
+      function getPosition(ok, fail, note) {
+        if (!navigator.geolocation) { fail('อุปกรณ์นี้ไม่รองรับ GPS'); return; }
+        var reasonOf = function(e) {
+          return e && e.code === 1 ? 'ไม่ได้อนุญาตให้ใช้ตำแหน่ง' : e && e.code === 3 ? 'รอสัญญาณ GPS นานเกินไป' : 'หาตำแหน่งไม่ได้';
+        };
+        navigator.geolocation.getCurrentPosition(function(p) { ok(p.coords.latitude, p.coords.longitude); }, function(e1) {
+          if (e1 && e1.code === 1) { fail(reasonOf(e1)); return; }
+          if (note) note('กำลังลองหาตำแหน่งอีกครั้ง...');
+          else document.getElementById('status').innerText = 'กำลังลองหาตำแหน่งอีกครั้ง...';
+          navigator.geolocation.getCurrentPosition(function(p) { ok(p.coords.latitude, p.coords.longitude); },
+            function(e2) { fail(reasonOf(e2)); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
+        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+      }
+
+      var pendingConfirm = null; // {name, status, lat, lng} รอพนักงานตอบว่าลืมลงเข้าหรือเพิ่งมา
+
+      function sendSave(name, status, lat, lng, mode, attempt) {
+        var btn = document.getElementById('btnSubmit');
+        var statusDiv = document.getElementById('status');
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (res.needConfirm) {
+              // กดออกงานแต่ยังไม่มีเวลาเข้า → ถามก่อน (ยังไม่ได้บันทึก)
+              pendingConfirm = { name: name, status: status, lat: lat, lng: lng };
+              statusDiv.innerText = '';
+              document.getElementById('confirmModalName').innerText = name;
+              showModal('confirmModal');
+              return;
+            }
+            // คนกดพร้อมกันเยอะ (เช่น 22:00) จนรอคิวไม่ทัน → ลองให้เองอีก 1 ครั้ง
+            if (!res.success && attempt < 1 && /ล็อก|Lock/i.test(res.message || '')) {
+              statusDiv.innerText = 'คนกดพร้อมกันเยอะ กำลังลองบันทึกอีกครั้ง...';
+              setTimeout(function() { sendSave(name, status, lat, lng, mode, attempt + 1); }, 1500);
+              return;
+            }
+            btn.disabled = false;
+            statusDiv.innerText = '';
+            if (res.success) {
+              // บอกชัดๆ ว่าบันทึกเป็นเข้างานหรือออกงาน เวลาเท่าไร ของใคร
+              document.getElementById('successModalTitle').innerText = res.recordedAs ? 'ลงเวลา' + res.recordedAs + 'สำเร็จ' : 'ลงเวลาสำเร็จ';
+              document.getElementById('successModalName').innerText = name;
+              document.getElementById('successModalDesc').innerText = res.message || 'บันทึกข้อมูลเรียบร้อยแล้ว';
+              // ลืมลงเข้างาน: บันทึกเวลาออกแล้ว → ปุ่มพาไปใส่เวลาเข้างานย้อนหลังต่อทันที
+              lastForgotName = res.forgotIn ? name : '';
+              document.getElementById('successBackdateBtn').style.display = res.forgotIn ? 'block' : 'none';
+              showModal('successModal');
+              // ล้างชื่อทุกครั้ง กันคนถัดไปที่ใช้มือถือเครื่องเดียวกันกดด้วยชื่อคนก่อน
+              if (tomSelectInstance) tomSelectInstance.clear();
+            } else {
+              document.getElementById('errorModalDesc').innerText = res.isOutOfRange
+                ? 'คุณอยู่ห่างจากสถานที่ทำงานเกินไป\n(ระยะปัจจุบัน: ' + res.distance + ' เมตร)'
+                : (res.message || 'เกิดข้อผิดพลาด');
+              showModal('errorModal');
+            }
+          })
+          .withFailureHandler(function(err) {
+            // เน็ตหลุด/เซิร์ฟเวอร์ผิดพลาด → ยังไม่ได้บันทึก
+            failNotSaved(name, status, 'เน็ตหลุด/ส่งข้อมูลไม่สำเร็จ: ' + (err && err.message ? err.message : err),
+              'ส่งข้อมูลไม่สำเร็จ (อินเทอร์เน็ตหลุดหรือช้า)\n\nตรวจเน็ต/Wi-Fi แล้วกดลองใหม่');
+          })
+          .saveData(name, status, lat, lng, mode || undefined);
+      }
+
+      function confirmChoice(mode) {
+        closeModal('confirmModal');
+        var p = pendingConfirm; pendingConfirm = null;
+        if (!p) return;
+        if (!mode) {
+          document.getElementById('btnSubmit').disabled = false;
+          document.getElementById('status').innerText = 'ยกเลิกแล้ว ยังไม่ได้บันทึกเวลา';
+          document.getElementById('status').className = 'error';
+          return;
+        }
+        document.getElementById('status').innerText = 'กำลังบันทึกเวลา...';
+        sendSave(p.name, p.status, p.lat, p.lng, mode, 0);
+      }
+
+      function failNotSaved(name, status, reason, text) {
+        document.getElementById('btnSubmit').disabled = false;
+        document.getElementById('status').innerText = '';
+        document.getElementById('errorModalDesc').innerText = name + '\n\n' + text;
+        showModal('errorModal');
+        logFail(name, status, reason);
+      }
+
+      function showModal(id) {
+        document.getElementById(id).style.display = 'flex';
+      }
+
+      function closeModal(id) {
+        var m = document.getElementById(id);
+        if (m.style.display === 'flex') ghostOut(m);
+        m.style.display = 'none';
+      }
+
+      // เฉพาะหน้าตา: ตอนปิดหน้าต่าง ทำสำเนาที่กดไม่ได้ให้ค่อยๆ จางออก (หน้าต่างจริงปิดทันทีเหมือนเดิม)
+      function ghostOut(m) {
+        try {
+          if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          var g = m.cloneNode(true);
+          g.removeAttribute('id');
+          Array.prototype.forEach.call(g.querySelectorAll('[id]'), function(n) { n.removeAttribute('id'); });
+          g.className = 'modal-overlay ghost';
+          g.setAttribute('aria-hidden', 'true');
+          document.body.appendChild(g);
+          setTimeout(function() { if (g.parentNode) g.parentNode.removeChild(g); }, 260);
+        } catch (e) {}
+      }
+    </script>
+  </body>
+</html>
