@@ -231,6 +231,17 @@
       .bd-note { font-size: 12px; color: var(--dim); margin-top: 10px; line-height: 1.45; text-align: center; }
       @keyframes shake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
 
+      /* เครื่องที่ลงทะเบียนแล้ว: บอกว่าเครื่องนี้เป็นของใคร */
+      #devInfo { text-align: left; font-size: 12.5px; color: var(--mut); margin: -6px 0 8px; min-height: 0; line-height: 1.45; }
+      #devInfo b { color: #c3d2e6; font-weight: 600; }
+      #devInfo.wait { color: #fcd772; }
+      .ts-wrapper.disabled .ts-control { opacity: 1 !important; cursor: default !important; }
+      .ts-wrapper.disabled.single .ts-control::after { display: none; }
+      #deviceModal { --m: var(--acc); --mg: 58, 160, 255; }
+      .modal-icon-dev { position: relative; width: 62px; height: 62px; margin: 8px auto 16px; display: grid; place-items: center; border-radius: 18px; font-size: 28px; line-height: 1;
+        background: linear-gradient(160deg, rgba(var(--mg), .95), rgba(var(--mg), .55)); box-shadow: 0 10px 32px -6px rgba(var(--mg), .7), inset 0 1px 0 rgba(255, 255, 255, .4); animation: iconIn .55s .08s var(--spring) backwards; }
+      .dev-note { font-size: 12.5px; color: var(--dim); margin: -6px 0 14px; line-height: 1.5; }
+
       /* จอเล็ก: ปุ่มไม่ตัดบรรทัด / จอเตี้ยไม่ต้องเลื่อน */
       @media (max-width: 360px) { .btn-secondary { font-size: 13.5px; padding: 12px 4px; } .card { padding-left: 16px; padding-right: 16px; } }
       @media (max-height: 680px) { .header-title .logo { width: 92px; } .header-title span { margin: 8px 0 6px; font-size: 13px; } .header-subtitle { margin-bottom: 10px; } .clock-box { padding: 9px; margin-bottom: 10px; } .clock-time { font-size: 28px; } }
@@ -276,6 +287,7 @@
       <select id="empName" placeholder="พิมพ์ค้นหาหรือเลือกชื่อ...">
         <option value="">-- กำลังโหลดรายชื่อ... --</option>
       </select>
+      <div id="devInfo"></div>
       <div id="todayStatus"></div>
       <div id="backHint"></div>
 
@@ -321,10 +333,23 @@
           </div>
           <div id="bdSummary" class="bd-summary empty"></div>
           <div id="bdError" class="bd-error"></div>
-          <button id="bdConfirm" class="btn-choice" style="margin-top:14px" onclick="submitBackdate()">ยืนยันลงเวลาเข้างานย้อนหลัง</button>
-          <div class="bd-note">ยืนยันแล้วแก้เองไม่ได้ · ระบบบันทึกว่าเป็นการลงเวลาย้อนหลังให้หัวหน้าเห็น</div>
+          <button id="bdConfirm" class="btn-choice" style="margin-top:14px" onclick="submitBackdate()">ส่งคำขอลงเวลาเข้างานย้อนหลัง</button>
+          <div class="bd-note">ส่งแล้วแก้เองไม่ได้ · เวลาจะลงในระบบเมื่อหัวหน้าอนุมัติ</div>
         </div>
         <button id="bdCancel" class="btn-link" onclick="closeBackdate()">ยกเลิก</button>
+      </div>
+    </div>
+
+    <!-- Modal ลงทะเบียนเครื่อง: ครั้งแรกที่ใช้มือถือเครื่องนี้ ผูกเครื่องกับชื่อตัวเอง -->
+    <div id="deviceModal" class="modal-overlay">
+      <div class="modal-box">
+        <div class="modal-icon-dev">📱</div>
+        <div class="modal-title">ลงทะเบียนเครื่องนี้</div>
+        <div id="deviceModalName" class="modal-name"></div>
+        <div class="modal-desc">มือถือเครื่องนี้จะใช้ลงเวลาได้เฉพาะชื่อนี้เท่านั้น<br>ใช่ชื่อของคุณหรือไม่?</div>
+        <div class="dev-note">ถ้าเลือกชื่อผิด หรือเปลี่ยนมือถือ ต้องให้หัวหน้าอนุมัติ</div>
+        <button id="deviceOk" class="btn-choice" style="margin-top:0" onclick="confirmDevice()">ใช่ นี่คือชื่อของฉัน</button>
+        <button class="btn-link" onclick="cancelDevice()">ไม่ใช่ เลือกชื่อใหม่</button>
       </div>
     </div>
 
@@ -358,7 +383,7 @@
       /* ---------- เปิดจาก GitHub Pages (ไม่ได้อยู่ในหน้า /exec ของ Google) ----------
          ไม่มี google.script.run → ทำตัวแทนที่ส่งคำสั่งไปที่เว็บแอปเดิม (doPost ใน รหัส.gs) โค้ดส่วนอื่นจึงใช้เหมือนเดิมทุกบรรทัด */
       var API_URL = 'https:\/\/script.google.com/macros/s/AKfycbyp02Msz3fFgrpmqHmjZVZgcge8pAmElmjw4nIyO0oAUQcTWRtm6NplzaakyujMaLA/exec';
-      var API_FNS = ['getEmployeeNames', 'getAppVersion', 'getTodayStatus', 'getBackdateInfo', 'saveData', 'saveBackdate', 'logClientFail'];
+      var API_FNS = ['getEmployeeNames', 'getAppVersion', 'getTodayStatus', 'getBackdateInfo', 'saveData', 'saveBackdate', 'logClientFail', 'deviceInfo', 'registerDevice'];
       function makeRemoteRun(url) {
         function runner(ok, fail) {
           var r = {
@@ -410,11 +435,141 @@
         });
       })();
 
+      /* ---------- ผูกมือถือกับชื่อ ----------
+         มือถือแต่ละเครื่องสุ่มรหัสลับเก็บไว้ในเครื่อง ส่งไปกับทุกคำสั่ง เซิร์ฟเวอร์ยอมให้ลงเวลาเฉพาะชื่อที่ผูกกับเครื่องนี้
+         DEV.status: none (ยังไม่ลงทะเบียน) / active / pending (รอหัวหน้าอนุมัติ) / legacy (เซิร์ฟเวอร์รุ่นเก่า ยังไม่มีระบบนี้) */
+      var DEV_KEY = 'checkin.device';
+      var DEV = { status: 'loading', name: '' };
+      function newToken() {
+        var a = new Uint8Array(24);
+        (window.crypto || window.msCrypto).getRandomValues(a);
+        return Array.prototype.map.call(a, function(b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      }
+      function devToken() {
+        var t = '';
+        try { t = localStorage.getItem(DEV_KEY) || ''; } catch (e) {}
+        if (!/^[0-9a-f]{32,128}$/.test(t)) { t = newToken(); try { localStorage.setItem(DEV_KEY, t); } catch (e) {} }
+        return t;
+      }
+      function resetToken() { try { localStorage.setItem(DEV_KEY, newToken()); } catch (e) {} }
+      var TOKEN = devToken();
+
+      function loadDevice(done) {
+        try {
+          google.script.run
+            .withSuccessHandler(function(info) {
+              info = info || { status: 'none' };
+              if (info.status === 'revoked') { resetToken(); TOKEN = devToken(); info = { status: 'none' }; } // ถูกยกเลิก = เริ่มลงทะเบียนใหม่ (ต้องรออนุมัติ)
+              DEV = { status: info.status, name: info.name || '' };
+              done();
+            })
+            .withFailureHandler(function(err) {
+              // เซิร์ฟเวอร์รุ่นเก่า (ไม่รู้จักคำสั่ง) = ทำงานแบบเดิม · เน็ตหลุด = ลองใหม่ตอนกดบันทึก
+              DEV = { status: /ไม่รู้จัก|not a function|Unknown/i.test(String(err && err.message || err)) ? 'legacy' : 'none', name: '' };
+              done();
+            })
+            .deviceInfo(TOKEN);
+        } catch (e) { DEV = { status: 'legacy', name: '' }; done(); }
+      }
+      function applyDevice() {
+        var info = el('devInfo');
+        info.className = ''; info.innerHTML = '';
+        if (!tomSelectInstance) return;
+        if ((DEV.status === 'active' || DEV.status === 'pending') && DEV.name) {
+          if (!tomSelectInstance.options[DEV.name]) tomSelectInstance.addOption({ value: DEV.name, text: DEV.name });
+          tomSelectInstance.setValue(DEV.name, true);
+          tomSelectInstance.disable();
+          if (DEV.status === 'pending') {
+            info.className = 'wait';
+            info.textContent = '⏳ เครื่องนี้รอหัวหน้าอนุมัติ — ยังลงเวลาไม่ได้';
+            el('todayStatus').className = ''; el('todayStatus').innerText = ''; el('backHint').innerHTML = '';
+          } else {
+            info.innerHTML = '📱 เครื่องนี้ลงทะเบียนเป็นของ <b></b>';
+            info.querySelector('b').textContent = DEV.name;
+            showTodayStatus(DEV.name);
+          }
+        } else {
+          tomSelectInstance.enable();
+        }
+        el('btnSubmit').disabled = DEV.status === 'pending';
+        el('btnBackdate').disabled = DEV.status === 'pending';
+      }
+
+      // ยังไม่ได้ลงทะเบียน: ถามยืนยันชื่อ → ดึง GPS → ลงทะเบียน → ทำสิ่งที่กดค้างไว้ต่อ (บันทึกเวลา / เปิดฟอร์มย้อนหลัง)
+      var DEV_NEXT = null;
+      function needDevice(name, next) {
+        if (DEV.status === 'active' || DEV.status === 'legacy') return false;
+        if (DEV.status === 'pending') { showInfo('เครื่องนี้รอหัวหน้าอนุมัติ', 'ยังลงเวลาไม่ได้ ให้หัวหน้าอนุมัติเครื่องนี้ในแอปคิดเงินก่อน'); return true; }
+        DEV_NEXT = { name: name, next: next };
+        el('deviceModalName').innerText = name;
+        el('deviceOk').disabled = false; el('deviceOk').innerText = 'ใช่ นี่คือชื่อของฉัน';
+        showModal('deviceModal');
+        return true;
+      }
+      function cancelDevice() {
+        DEV_NEXT = null;
+        closeModal('deviceModal');
+        el('btnSubmit').disabled = false; el('status').innerText = '';
+        if (tomSelectInstance) tomSelectInstance.clear();
+      }
+      function confirmDevice() {
+        var job = DEV_NEXT; if (!job) return;
+        var btn = el('deviceOk');
+        btn.disabled = true; btn.innerText = 'กำลังดึงพิกัด GPS...';
+        getPosition(function(lat, lng) {
+          btn.innerText = 'กำลังลงทะเบียน...';
+          google.script.run
+            .withSuccessHandler(function(res) {
+              DEV_NEXT = null;
+              closeModal('deviceModal');
+              if (!res || !res.success) {
+                el('btnSubmit').disabled = false; el('status').innerText = '';
+                el('errorModalDesc').innerText = job.name + '\n\n' + ((res && res.message) || 'ลงทะเบียนเครื่องไม่สำเร็จ');
+                showModal('errorModal');
+                return;
+              }
+              DEV = { status: res.status, name: res.name || job.name };
+              applyDevice();
+              if (res.status === 'active') job.next(lat, lng);
+              else { el('btnSubmit').disabled = true; el('status').innerText = ''; showInfo('ส่งคำขอใช้เครื่องนี้แล้ว', res.message || 'รอหัวหน้าอนุมัติก่อนจึงลงเวลาได้'); }
+            })
+            .withFailureHandler(function() {
+              btn.disabled = false; btn.innerText = 'ใช่ นี่คือชื่อของฉัน';
+              closeModal('deviceModal'); DEV_NEXT = null;
+              el('btnSubmit').disabled = false; el('status').innerText = '';
+              el('errorModalDesc').innerText = job.name + '\n\nลงทะเบียนเครื่องไม่สำเร็จ (อินเทอร์เน็ตหลุดหรือช้า)\nกดบันทึกอีกครั้ง';
+              showModal('errorModal');
+            })
+            .registerDevice(TOKEN, job.name, navigator.userAgent, lat, lng);
+        }, function(reason) {
+          btn.disabled = false; btn.innerText = 'ใช่ นี่คือชื่อของฉัน';
+          closeModal('deviceModal'); DEV_NEXT = null;
+          failNotSaved(job.name, 'ลงทะเบียนเครื่อง', reason,
+            'ดึงตำแหน่ง GPS ไม่ได้ (' + reason + ')\nการลงทะเบียนเครื่องต้องทำที่ออฟฟิศ\n\nเปิด "ตำแหน่ง/Location" ของมือถือ แล้วกดบันทึกอีกครั้ง');
+        });
+      }
+      // หน้าต่างแจ้ง (ใช้หน้าต่างสำเร็จสีเขียว ไม่มีปุ่มย้อนหลัง)
+      function showInfo(title, text) {
+        el('successModalTitle').innerText = title;
+        el('successModalName').innerText = DEV.name || '';
+        el('successModalDesc').innerText = text;
+        el('successBackdateBtn').style.display = 'none';
+        showModal('successModal');
+      }
+      // เซิร์ฟเวอร์บอกว่าเครื่องไม่ผ่าน (ยังไม่ลงทะเบียน / รออนุมัติ / ของคนอื่น / ถูกยกเลิก) → ปรับสถานะในหน้าให้ตรง
+      function deviceRejected(res, name, retry) {
+        if (res.deviceStatus === 'revoked') { resetToken(); TOKEN = devToken(); DEV = { status: 'none', name: '' }; applyDevice(); }
+        else if (res.deviceStatus === 'pending') { DEV = { status: 'pending', name: name }; applyDevice(); }
+        else if (res.deviceStatus === 'none') { DEV = { status: 'none', name: '' }; applyDevice(); if (retry && needDevice(name, retry)) return; }
+        el('errorModalDesc').innerText = name + '\n\n' + (res.message || 'เครื่องนี้ใช้ลงเวลาให้ชื่อนี้ไม่ได้');
+        showModal('errorModal');
+      }
+
       window.onload = function() {
         startRealtimeClock();
 
         google.script.run
-          .withSuccessHandler(populateDropdown)
+          .withSuccessHandler(function(names) { populateDropdown(names); loadDevice(applyDevice); })
           .withFailureHandler(function(err) {
             document.getElementById('status').innerText = 'โหลดรายชื่อไม่สำเร็จ: ' + err;
             document.getElementById('status').className = 'error';
@@ -445,7 +600,7 @@
         google.script.run
           .withSuccessHandler(function() { writeFails(readFails().slice(1)); flushFailLogs(); })
           .withFailureHandler(function() {}) // ยังไม่มีเน็ต — เก็บไว้ส่งครั้งหน้า
-          .logClientFail(item.name, item.status, item.reason, item.when);
+          .logClientFail(item.name, item.status, item.reason, item.when, TOKEN);
       }
 
       /* ---------- สถานะวันนี้ของคนที่เลือก ---------- */
@@ -455,6 +610,7 @@
         var seq = ++statusSeq;
         document.getElementById('backHint').innerHTML = '';
         if (!name) { box.className = ''; box.innerText = ''; return; }
+        if (DEV.status !== 'active' && DEV.status !== 'legacy') { box.className = ''; box.innerText = ''; return; } // ยังไม่ลงทะเบียน = ไม่ให้ดูเวลาของใคร
         box.className = 'wait'; box.innerText = 'กำลังตรวจการลงเวลาวันนี้...';
         google.script.run
           .withSuccessHandler(function(st) {
@@ -465,11 +621,13 @@
             if (seq !== statusSeq) return;
             box.className = ''; box.innerText = '';
           })
-          .getTodayStatus(name);
+          .getTodayStatus(name, TOKEN);
       }
       function renderTodayStatus(st) {
         var box = document.getElementById('todayStatus');
         var ws = document.getElementById('workStatus');
+        if (st && st.locked) { box.className = ''; box.innerText = ''; return; } // เครื่องนี้ไม่ใช่ของชื่อนี้
+        var todayPending = ((st && st.pendingIn) || []).some(function(p) { return String(p.label).indexOf('วันนี้') === 0; });
         if (st && st.in && st.out) {
           box.className = 'show done'; box.innerText = '✓ วันนี้ลงแล้ว เข้า ' + st.in + ' น. · ออก ' + st.out + ' น.\n(กด "ออกงาน" อีกครั้งจะใช้เวลาออกล่าสุด)';
           ws.value = 'ออกงาน';
@@ -479,13 +637,20 @@
         } else if (st && st.out) {
           box.className = 'show warn'; box.innerText = '⚠ วันนี้ไม่มีเวลาเข้างาน (มีแต่เวลาออก ' + st.out + ' น.)';
           ws.value = 'ออกงาน';
-          addBackHint('วันนี้', '');
+          if (!todayPending) addBackHint('วันนี้', '');
         } else {
           box.className = 'show warn'; box.innerText = '⚠ วันนี้ยังไม่ได้ลงเวลาเข้างาน';
           ws.value = 'เข้างาน';
         }
         // วันก่อนหน้าที่มีแต่เวลาออก ไม่มีเวลาเข้า → ชวนลงย้อนหลัง
         ((st && st.missingIn) || []).forEach(function(m) { addBackHint(m.label, m.date); });
+        // คำขอลงย้อนหลังที่ส่งไปแล้ว รอหัวหน้าอนุมัติ
+        ((st && st.pendingIn) || []).forEach(function(p) {
+          var d = document.createElement('div'); d.className = 'hint-link'; d.style.cursor = 'default';
+          d.style.borderColor = 'rgba(58,160,255,.32)'; d.style.background = 'rgba(58,160,255,.12)'; d.style.color = '#a9d8ff';
+          d.textContent = '⏳ ' + p.label + ' ขอเวลาเข้า ' + p.time + ' น. — รอหัวหน้าอนุมัติ';
+          el('backHint').appendChild(d);
+        });
       }
       function addBackHint(label, date) {
         var b = document.createElement('button');
@@ -506,6 +671,7 @@
       function openBackdate(name, preferDate) {
         name = name || el('empName').value;
         if (!name) { alert('กรุณาเลือกชื่อพนักงานก่อน'); return; }
+        if (needDevice(name, function() { openBackdate(name, preferDate); })) return;
         BD.name = name; BD.info = null; bdBusy(false);
         var seq = ++BD.seq;
         el('bdName').innerText = name;
@@ -520,11 +686,12 @@
               BD.info = info;
               renderBackdate(preferDate);
             })
-            .withFailureHandler(function() {
+            .withFailureHandler(function(err) {
               if (seq !== BD.seq) return;
-              el('bdLoading').innerText = 'โหลดข้อมูลไม่สำเร็จ (อินเทอร์เน็ตหลุดหรือช้า)\nกดยกเลิกแล้วลองใหม่';
+              var m = String(err && err.message || err || '');
+              el('bdLoading').innerText = /เครื่อง/.test(m) ? m : 'โหลดข้อมูลไม่สำเร็จ (อินเทอร์เน็ตหลุดหรือช้า)\nกดยกเลิกแล้วลองใหม่';
             })
-            .getBackdateInfo(name);
+            .getBackdateInfo(name, TOKEN);
         } catch (e) {
           // หน้าเว็บใหม่แต่โค้ดฝั่งเซิร์ฟเวอร์ (รหัส.gs) ยังเป็นรุ่นเก่า
           el('bdLoading').innerText = 'ระบบยังไม่รองรับการลงเวลาย้อนหลัง\nกรุณาแจ้งหัวหน้า (ต้องอัปเดต รหัส.gs)';
@@ -539,9 +706,9 @@
 
       function renderBackdate(preferDate) {
         var days = (BD.info && BD.info.days) || [];
-        var free = days.filter(function(d) { return !d.in; });
+        var free = days.filter(function(d) { return !d.in && !d.pending; });
         if (!free.length) {
-          el('bdLoading').innerText = 'ทุกวันในช่วง ' + BD.info.maxDays + ' วันล่าสุดมีเวลาเข้างานครบแล้ว\nถ้าเวลาไม่ถูกต้องกรุณาแจ้งหัวหน้า';
+          el('bdLoading').innerText = 'ทุกวันในช่วง ' + BD.info.maxDays + ' วันล่าสุดมีเวลาเข้างานแล้ว หรือส่งคำขอรออนุมัติอยู่\nถ้าเวลาไม่ถูกต้องกรุณาแจ้งหัวหน้า';
           return;
         }
         var sel = el('bdDate');
@@ -549,8 +716,8 @@
         days.forEach(function(d) {
           var opt = document.createElement('option');
           opt.value = d.date;
-          opt.text = d.label + (d.in ? ' — ลงเข้าแล้ว ' + d.in + ' น.' : d.out ? ' — ไม่มีเวลาเข้า' : '');
-          if (d.in) opt.disabled = true;
+          opt.text = d.label + (d.in ? ' — ลงเข้าแล้ว ' + d.in + ' น.' : d.pending ? ' — รออนุมัติ ' + d.pending + ' น.' : d.out ? ' — ไม่มีเวลาเข้า' : '');
+          if (d.in || d.pending) opt.disabled = true;
           sel.appendChild(opt);
         });
         // เลือกวันให้ก่อน: วันที่กดมาจากคำเตือน → วันที่มีแต่เวลาออก (ลืมลงเข้าแน่ๆ) → วันล่าสุดที่ยังไม่มีเวลาเข้า
@@ -580,13 +747,14 @@
         var d = bdDay(), h = el('bdHour').value, m = el('bdMin').value;
         bdError('');
         if (!d) return;
-        el('bdDayInfo').innerText = d.out
+        el('bdDayInfo').innerText = (d.out
           ? 'วันนั้นลงเวลาออกงานไว้ ' + d.out + ' น. — เวลาเข้างานต้องก่อนเวลานี้'
-          : (d.date === BD.info.today ? 'วันนี้ยังไม่ได้ลงเวลาเข้างาน' : 'วันนั้นยังไม่มีการลงเวลา');
+          : (d.date === BD.info.today ? 'วันนี้ยังไม่ได้ลงเวลาเข้างาน' : 'วันนั้นยังไม่มีการลงเวลา'))
+          + (d.rejected ? '\nคำขอเดิม (' + d.rejected + ' น.) หัวหน้าไม่อนุมัติ' : '');
         var sum = el('bdSummary');
         if (h !== '' && m !== '') {
           sum.className = 'bd-summary';
-          sum.innerText = 'จะบันทึก: เข้างาน ' + d.label + '\nเวลา ' + h + ':' + m + ' น.';
+          sum.innerText = 'จะขอลงเวลาเข้างาน ' + d.label + '\nเวลา ' + h + ':' + m + ' น.';
         } else {
           sum.className = 'bd-summary empty';
           sum.innerText = 'เลือกเวลาที่มาถึงจริง (ชั่วโมงและนาที)';
@@ -602,7 +770,7 @@
       function bdBusy(on, text) {
         BD.busy = !!on;
         el('bdConfirm').disabled = !!on;
-        el('bdConfirm').innerText = on ? (text || 'กำลังบันทึก...') : 'ยืนยันลงเวลาเข้างานย้อนหลัง';
+        el('bdConfirm').innerText = on ? (text || 'กำลังส่งคำขอ...') : 'ส่งคำขอลงเวลาเข้างานย้อนหลัง';
         el('bdCancel').style.visibility = on ? 'hidden' : 'visible';
       }
 
@@ -619,7 +787,7 @@
         bdError('');
         bdBusy(true, 'กำลังดึงพิกัด GPS...');
         getPosition(function(lat, lng) {
-          bdBusy(true, 'กำลังบันทึก...');
+          bdBusy(true, 'กำลังส่งคำขอ...');
           sendBackdate(name, d.date, time, lat, lng, 0);
         }, function(reason) {
           bdBusy(false);
@@ -637,15 +805,17 @@
               return;
             }
             bdBusy(false);
+            if (res.device) { BD.seq++; closeModal('backdateModal'); deviceRejected(res, name); return; }
             if (res.success) {
               BD.seq++;
               closeModal('backdateModal');
-              el('successModalTitle').innerText = 'ลงเวลาเข้างานย้อนหลังสำเร็จ';
+              el('successModalTitle').innerText = res.pending ? 'ส่งคำขอแล้ว' : 'ลงเวลาเข้างานย้อนหลังสำเร็จ';
               el('successModalName').innerText = name;
               el('successModalDesc').innerText = res.message || 'บันทึกข้อมูลเรียบร้อยแล้ว';
               el('successBackdateBtn').style.display = 'none';
               showModal('successModal');
-              if (tomSelectInstance) tomSelectInstance.clear();
+              if (DEV.status === 'active') showTodayStatus(name);
+              else if (tomSelectInstance) tomSelectInstance.clear();
             } else {
               bdError('ยังไม่ได้บันทึก — ' + (res.isOutOfRange
                 ? 'คุณอยู่ห่างจากสถานที่ทำงานเกินไป (ระยะปัจจุบัน: ' + res.distance + ' เมตร)\nการลงเวลาย้อนหลังต้องทำที่ออฟฟิศ'
@@ -657,7 +827,7 @@
             bdError('ยังไม่ได้บันทึก — ส่งข้อมูลไม่สำเร็จ (อินเทอร์เน็ตหลุดหรือช้า)\nตรวจเน็ต/Wi-Fi แล้วกดยืนยันอีกครั้ง');
             logFail(name, 'เข้างานย้อนหลัง', 'เน็ตหลุด/ส่งข้อมูลไม่สำเร็จ: ' + (err && err.message ? err.message : err));
           })
-          .saveBackdate(name, date, time, lat, lng);
+          .saveBackdate(name, date, time, lat, lng, TOKEN);
       }
 
       function startRealtimeClock() {
@@ -714,8 +884,10 @@
         }
 
         btn.disabled = true;
-        statusDiv.innerText = 'กำลังดึงพิกัด GPS...';
         statusDiv.className = '';
+        // ยังไม่ได้ลงทะเบียนเครื่อง → ลงทะเบียน (ใช้พิกัดชุดเดียวกัน) แล้วบันทึกเวลาต่อทันที
+        if (needDevice(name, function(lat, lng) { statusDiv.innerText = 'กำลังตรวจสอบระยะทางและบันทึกเวลา...'; sendSave(name, status, lat, lng, '', 0); })) return;
+        statusDiv.innerText = 'กำลังดึงพิกัด GPS...';
 
         getPosition(function(userLat, userLng) {
           statusDiv.innerText = 'กำลังตรวจสอบระยะทางและบันทึกเวลา...';
@@ -750,6 +922,11 @@
         var statusDiv = document.getElementById('status');
         google.script.run
           .withSuccessHandler(function(res) {
+            if (res.device) {
+              btn.disabled = false; statusDiv.innerText = '';
+              deviceRejected(res, name, function(lat2, lng2) { sendSave(name, status, lat2, lng2, mode, 0); });
+              return;
+            }
             if (res.needConfirm) {
               // กดออกงานแต่ยังไม่มีเวลาเข้า → ถามก่อน (ยังไม่ได้บันทึก)
               pendingConfirm = { name: name, status: status, lat: lat, lng: lng };
@@ -775,8 +952,9 @@
               lastForgotName = res.forgotIn ? name : '';
               document.getElementById('successBackdateBtn').style.display = res.forgotIn ? 'block' : 'none';
               showModal('successModal');
-              // ล้างชื่อทุกครั้ง กันคนถัดไปที่ใช้มือถือเครื่องเดียวกันกดด้วยชื่อคนก่อน
-              if (tomSelectInstance) tomSelectInstance.clear();
+              // เครื่องที่ผูกกับชื่อแล้ว: ชื่อล็อกไว้ อัปเดตสถานะวันนี้ · เซิร์ฟเวอร์รุ่นเก่า: ล้างชื่อ กันคนถัดไปกดด้วยชื่อคนก่อน
+              if (DEV.status === 'active') showTodayStatus(name);
+              else if (tomSelectInstance) tomSelectInstance.clear();
             } else {
               document.getElementById('errorModalDesc').innerText = res.isOutOfRange
                 ? 'คุณอยู่ห่างจากสถานที่ทำงานเกินไป\n(ระยะปัจจุบัน: ' + res.distance + ' เมตร)'
@@ -789,7 +967,7 @@
             failNotSaved(name, status, 'เน็ตหลุด/ส่งข้อมูลไม่สำเร็จ: ' + (err && err.message ? err.message : err),
               'ส่งข้อมูลไม่สำเร็จ (อินเทอร์เน็ตหลุดหรือช้า)\n\nตรวจเน็ต/Wi-Fi แล้วกดลองใหม่');
           })
-          .saveData(name, status, lat, lng, mode || undefined);
+          .saveData(name, status, lat, lng, mode || '', TOKEN);
       }
 
       function confirmChoice(mode) {
