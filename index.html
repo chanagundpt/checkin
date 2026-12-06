@@ -264,6 +264,28 @@
         .mo-in { animation: mo-in .6s cubic-bezier(.22, 1, .36, 1) backwards; }
       }
 
+      /* ---------- มุมประกอบร่าง (ร่างที่เจ้าของอนุมัติ 6 ธ.ค. 2026 · แบบสุขุม) ----------
+         มุมบนซ้าย/บนขวาของการ์ดและหน้าต่างเป็นเส้นกลไกบางๆ: ตอนเปิดแอปลากออกมาประกอบกัน, แตะช่องชื่อ = แขนหดแล้วกางกลับ,
+         กดบันทึก = ชิปเลื่อนไปกลับ (สแกน), ผล = สีเขียว/แดง/เหลือง · ขยับด้วย transform/opacity อย่างเดียว · เล่นเฉพาะตอนผู้ใช้กด */
+      .fx-cn { position: absolute; top: -9px; width: 96px; height: 80px; pointer-events: none; z-index: 3; --tone: var(--acc); }
+      .fx-cn.l { left: -9px; }
+      .fx-cn.r { right: -9px; transform: scaleX(-1); }
+      .modal-box > .fx-cn { top: 5px; --tone: var(--m); }
+      .modal-box > .fx-cn.l { left: 5px; transform: scale(.72); transform-origin: 0 0; }
+      .modal-box > .fx-cn.r { right: 5px; transform: scaleX(-1) scale(.72); transform-origin: 55.8px 0; }
+      .card > .fx-cn, .card > .fx-scan, .modal-box > .fx-cn { animation: none !important; }
+      .fx-cn i { position: absolute; background: var(--tone); border-radius: 1px; transition: background-color .6s ease; box-shadow: 0 0 6px color-mix(in srgb, var(--tone) 45%, transparent); }
+      .fx-cn .ih, .fx-cn .iv { opacity: .45; box-shadow: none; }
+      .fx-cn .k { opacity: .9; }
+      .fx-cn .core { background: #eaf2ff; box-shadow: 0 0 6px var(--tone); }
+      .fx-cn .t1, .fx-cn .t2, .fx-cn .t3 { background: var(--mut); box-shadow: none; opacity: .7; }
+      .fx-cn .sw { background: linear-gradient(90deg, transparent, #fff, transparent); box-shadow: none; opacity: 0; }
+      .fx-cn.tone-ok { --tone: var(--ok); } .fx-cn.tone-warn { --tone: var(--warn); } .fx-cn.tone-err { --tone: var(--err); }
+      .fx-scan { position: absolute; left: 0; right: 0; top: 0; height: 40px; z-index: 4; pointer-events: none; opacity: 0;
+                 background: linear-gradient(180deg, transparent, rgba(58, 160, 255, .07) 80%, rgba(134, 204, 255, .35) 99%, transparent); }
+      .fx-ret { position: fixed; width: 10px; height: 10px; pointer-events: none; z-index: 1001; border: 0 solid rgba(134, 204, 255, .85); }
+      .fx-ret.a { border-width: 1.5px 0 0 1.5px; } .fx-ret.b { border-width: 1.5px 1.5px 0 0; } .fx-ret.c { border-width: 0 0 1.5px 1.5px; } .fx-ret.d { border-width: 0 1.5px 1.5px 0; }
+
       /* เครื่องที่ตั้ง "ลดการเคลื่อนไหว" = ไม่มีอนิเมชัน */
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -1082,6 +1104,156 @@
         // ขนาดจอ/ฟอนต์เปลี่ยน = จำตำแหน่งใหม่เฉยๆ ไม่ต้องไหล
         window.addEventListener('resize', snap);
         if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', snap);
+      })();
+    </script>
+    <script>
+      /* ---------- มุมประกอบร่าง — เฉพาะหน้าตา ไม่ยุ่งกับการลงเวลา (ดูคำอธิบายใน CSS .fx-cn) ---------- */
+      (function cornerFx() {
+        if (!document.body.animate) return;
+        var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+        var calm = function() { return !mq || mq.matches; };
+        var SLOW = 'cubic-bezier(.16,1,.3,1)', INOUT = 'cubic-bezier(.65,0,.35,1)';
+        var PARTS = [
+          ['core', 'left:3.5px;top:3.5px;width:5px;height:5px', 'scale(.4)'],
+          ['j', 'left:-3.5px;top:7.5px;width:24px;height:2px;transform:rotate(-45deg)', 'scaleX(0)', 'rotate(-45deg)'],
+          ['v', 'left:0;top:19px;width:2px;height:46px;transform-origin:50% 0', 'scaleY(0)'],
+          ['h', 'left:19px;top:0;width:58px;height:2px;transform-origin:0 50%', 'scaleX(0)'],
+          ['ih', 'left:11px;top:11px;width:26px;height:1px;transform-origin:0 50%', 'scaleX(0)'],
+          ['iv', 'left:11px;top:11px;width:1px;height:18px;transform-origin:50% 0', 'scaleY(0)'],
+          ['k', 'left:80px;top:-1px;width:10px;height:4px', 'translateX(-30px)'],
+          ['kv k', 'left:-1px;top:68px;width:4px;height:10px', 'translateY(-30px)'],
+          ['t1', 'left:54px;top:6px;width:2px;height:2px'], ['t2', 'left:59px;top:6px;width:2px;height:2px'], ['t3', 'left:64px;top:6px;width:2px;height:2px'],
+          ['sw', 'left:19px;top:-1px;width:22px;height:4px']
+        ];
+        function corners(host) {
+          return ['l', 'r'].map(function(side) {
+            var cn = document.createElement('div'); cn.className = 'fx-cn ' + side; cn.setAttribute('aria-hidden', 'true'); cn.p = {};
+            PARTS.forEach(function(d) { var i = document.createElement('i'); i.className = d[0]; i.style.cssText = d[1]; i.from = d[2]; i.rest = d[3] || 'none'; cn.appendChild(i); cn.p[d[0].split(' ')[0]] = i; });
+            host.appendChild(cn); return cn;
+          });
+        }
+        var withRest = function(el, t) { return (el.rest !== 'none' ? el.rest + ' ' : '') + t; };
+        function stop(cns) { cns.forEach(function(cn) { cn.getAnimations && cn.getAnimations({ subtree: true }).forEach(function(a) { a.cancel(); }); }); }
+        function tone(cns, t) { cns.forEach(function(cn) { cn.classList.remove('tone-ok', 'tone-warn', 'tone-err'); if (t) cn.classList.add('tone-' + t); }); }
+        function lock(cn, delay) {
+          cn.p.sw.animate([{ transform: 'translateX(0)', opacity: 0 }, { opacity: .7, offset: .25 }, { transform: 'translateX(40px)', opacity: 0 }], { duration: 900, delay: delay || 0, easing: 'cubic-bezier(.4,0,.2,1)' });
+          cn.p.core.animate([{ opacity: 1 }, { opacity: .35 }, { opacity: 1 }], { duration: 600, delay: delay || 0, easing: 'ease' });
+        }
+        // ประกอบร่าง: จุดแกน → ข้อต่อ → แขนตั้ง/นอนลากออก → เส้นใน → ชิปเลื่อนมาจอด → ขีดเล็กติดทีละจุด → แสงวิ่งผ่านแขนครั้งเดียว
+        function assemble(cn, delay, sp) {
+          if (calm()) return; sp = sp || 1;
+          [['core', 0, 500], ['j', 80, 600], ['v', 200, 900], ['h', 200, 900], ['ih', 420, 800], ['iv', 420, 800], ['k', 620, 800], ['kv', 620, 800]].forEach(function(q) {
+            var el = cn.p[q[0]];
+            el.animate([{ transform: withRest(el, el.from), opacity: 0 }, { transform: el.rest, opacity: q[0] === 'ih' || q[0] === 'iv' ? .45 : 1 }], { duration: q[2] * sp, delay: delay + q[1] * sp, easing: SLOW, fill: 'backwards' });
+          });
+          ['t1', 't2', 't3'].forEach(function(k, i) { cn.p[k].animate([{ opacity: 0 }, { opacity: .7 }], { duration: 300, delay: delay + (900 + i * 90) * sp, easing: 'ease', fill: 'backwards' }); });
+          lock(cn, delay + 1050 * sp);
+        }
+        // แขนหดเข้าเล็กน้อยแล้วกางกลับ ชิปถอยตามแนวแขน
+        function reform(cn, delay) {
+          var o = function(d) { return { duration: 1000, delay: (delay || 0) + d, easing: INOUT }; };
+          cn.p.h.animate([{ transform: 'none' }, { transform: 'scaleX(.7)', offset: .45 }, { transform: 'none' }], o(0));
+          cn.p.k.animate([{ transform: 'none' }, { transform: 'translateX(-17px)', offset: .45 }, { transform: 'none' }], o(0));
+          cn.p.v.animate([{ transform: 'none' }, { transform: 'scaleY(.75)', offset: .45 }, { transform: 'none' }], o(60));
+          cn.p.kv.animate([{ transform: 'none' }, { transform: 'translateY(-12px)', offset: .45 }, { transform: 'none' }], o(60));
+          lock(cn, (delay || 0) + 900);
+        }
+        function hold(cn, on) {
+          var o = { duration: 1000, easing: SLOW, fill: 'forwards' };
+          var set = [['h', 'scaleX(.7)'], ['k', 'translateX(-17px)'], ['v', 'scaleY(.75)'], ['kv', 'translateY(-12px)']];
+          set.forEach(function(q) { var el = cn.p[q[0]]; if (el._hold) el._hold.cancel(); el._hold = null;
+            var a = el.animate(on ? [{ transform: 'none' }, { transform: q[1] }] : [{ transform: q[1] }, { transform: 'none' }], on ? o : { duration: 1000, easing: SLOW });
+            if (on) el._hold = a; });
+        }
+
+        var card = document.querySelector('.app .card');
+        if (!card) return;
+        var C = corners(card);
+        var scanLine = document.createElement('div'); scanLine.className = 'fx-scan'; scanLine.setAttribute('aria-hidden', 'true'); card.appendChild(scanLine);
+        assemble(C[0], 0); assemble(C[1], 100);
+        var statTone = '';
+
+        // ใช้อนิเมชันเฉพาะตอนผู้ใช้เพิ่งแตะ/พิมพ์ (ไม่เล่นตอนโปรแกรมเปลี่ยนค่าเอง/ซิงก์เบื้องหลัง)
+        var lastUser = 0; var mark = function() { lastUser = Date.now(); };
+        ['pointerdown', 'keydown', 'touchstart'].forEach(function(t) { document.addEventListener(t, mark, true); });
+        var byUser = function() { return Date.now() - lastUser < 2500; };
+
+        // กรอบสี่มุมรอบช่องที่เพิ่งเลือก: เลื่อนเข้าหาช่องจากระยะ 8px ค้างครู่หนึ่งแล้วจางออก
+        var rets = [];
+        function clearRet() { rets.forEach(function(e) { if (e.parentNode) e.parentNode.removeChild(e); }); rets = []; }
+        function reticle(target) {
+          clearRet(); if (calm() || !target || !target.getBoundingClientRect) return;
+          var r = target.getBoundingClientRect(), g = 4;
+          if (!r.width) return;
+          [['a', r.left - g, r.top - g, -1, -1], ['b', r.right - 10 + g, r.top - g, 1, -1], ['c', r.left - g, r.bottom - 10 + g, -1, 1], ['d', r.right - 10 + g, r.bottom - 10 + g, 1, 1]].forEach(function(q) {
+            var e = document.createElement('i'); e.className = 'fx-ret ' + q[0]; e.setAttribute('aria-hidden', 'true'); e.style.left = q[1] + 'px'; e.style.top = q[2] + 'px';
+            document.body.appendChild(e); rets.push(e);
+            e.animate([{ transform: 'translate(' + q[3] * 8 + 'px,' + q[4] * 8 + 'px)', opacity: 0 }, { transform: 'none', opacity: 1, offset: .35 }, { transform: 'none', opacity: 1, offset: .8 }, { transform: 'none', opacity: 0 }],
+                      { duration: 2000, easing: SLOW, fill: 'forwards' }).finished.then(function() { if (e.parentNode) e.parentNode.removeChild(e); }, function() {});
+          });
+        }
+        window.addEventListener('scroll', clearRet, true);
+        window.addEventListener('resize', clearRet);
+
+        // แตะช่องชื่อ: มุมขยับรับ · เลือกชื่อแล้ว: กรอบสี่มุมที่ช่องชื่อ
+        var lastFocus = 0;
+        document.addEventListener('focusin', function(e) {
+          if (calm() || !e.target.closest || !e.target.closest('.ts-wrapper') || Date.now() - lastFocus < 1500) return;
+          lastFocus = Date.now(); C.forEach(function(cn, i) { reform(cn, i * 90); });
+        });
+        var emp = document.getElementById('empName');
+        emp && emp.addEventListener('change', function() {
+          if (!emp.value || !byUser()) return;
+          setTimeout(function() { reticle(document.querySelector('.ts-wrapper .ts-control')); }, 60);
+        });
+        // เปลี่ยนเข้างาน/ออกงาน: สีมุมบอกสถานะ (เข้า = เขียว, ออก = เหลือง)
+        var ws = document.getElementById('workStatus');
+        ws && ws.addEventListener('change', function() {
+          statTone = ws.value === 'ออกงาน' ? 'warn' : 'ok'; tone(C, statTone);
+          if (!calm()) C.forEach(function(cn, i) { lock(cn, 200 + i * 80); });
+          reticle(ws);
+        });
+        // ช่องวันที่/ชั่วโมง/นาที ในหน้าต่างลงย้อนหลัง
+        ['bdDate', 'bdHour', 'bdMin'].forEach(function(id) { var el = document.getElementById(id); el && el.addEventListener('change', function() { if (byUser()) reticle(el); }); });
+
+        // กดบันทึก: ระหว่างปุ่มรอ (ดึง GPS/ส่งข้อมูล) ชิปเลื่อนไปกลับ + เส้นแสงกวาดการ์ด
+        var btn = document.getElementById('btnSubmit'), scanning = false;
+        function scanCycle() {
+          if (!scanning || calm()) return;
+          C.forEach(function(cn) {
+            var o = { duration: 600, iterations: 2, direction: 'alternate', easing: INOUT };
+            cn.p.k.animate([{ transform: 'none' }, { transform: 'translateX(-40px)' }], o);
+            cn.p.kv.animate([{ transform: 'none' }, { transform: 'translateY(-34px)' }], o);
+            ['t1', 't2', 't3'].forEach(function(k, i) { cn.p[k].animate([{ opacity: .7 }, { opacity: .15 }, { opacity: .7 }], { duration: 900, delay: i * 150 }); });
+          });
+          scanLine.animate([{ transform: 'translateY(-40px)', opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .9 }, { transform: 'translateY(' + card.offsetHeight + 'px)', opacity: 0 }], { duration: 1200, easing: 'cubic-bezier(.45,0,.55,1)' });
+          setTimeout(scanCycle, 1250);
+        }
+        if (btn) new MutationObserver(function() {
+          var now = btn.disabled && byUser();
+          if (now && !scanning) { scanning = true; scanCycle(); }
+          else if (!btn.disabled && scanning) { scanning = false; }
+        }).observe(btn, { attributes: true, attributeFilter: ['disabled'] });
+
+        // หน้าต่างแจ้งผล: มุมของหน้าต่างประกอบร่าง + มุมการ์ดบอกผล (สำเร็จ = เขียว, ไม่ผ่าน = แดง, ถามยืนยัน = เหลืองค้างไว้)
+        [].forEach.call(document.querySelectorAll('.modal-overlay[id]'), function(m) {
+          var box = m.querySelector('.modal-box'); if (!box) return;
+          var mc = corners(box), open = false;
+          new MutationObserver(function() {
+            var now = m.style.display === 'flex';
+            if (now === open) return; open = now;
+            if (now) {
+              clearRet(); scanning = false;
+              if (!calm()) { stop(mc); assemble(mc[0], 250, .9); assemble(mc[1], 330, .9); }
+              if (m.id === 'successModal') { tone(C, 'ok'); if (!calm()) C.forEach(function(cn) { lock(cn); }); }
+              else if (m.id === 'errorModal') { tone(C, 'err'); if (!calm()) C.forEach(function(cn, i) { reform(cn, i * 60); cn.p.core.animate([{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }, { opacity: .2 }, { opacity: 1 }], { duration: 900, easing: 'ease-in-out' }); }); }
+              else if (m.id === 'confirmModal') { tone(C, 'warn'); if (!calm()) C.forEach(function(cn) { hold(cn, true); }); }
+            } else {
+              if (m.id === 'confirmModal' && !calm()) C.forEach(function(cn) { hold(cn, false); });
+              if (/^(successModal|errorModal|confirmModal)$/.test(m.id)) tone(C, statTone);
+            }
+          }).observe(m, { attributes: true, attributeFilter: ['style'] });
+        });
       })();
     </script>
   </body>
