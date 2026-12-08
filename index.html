@@ -473,6 +473,24 @@
         if (!/^[0-9a-f]{32,128}$/.test(t)) { t = newToken(); try { localStorage.setItem(DEV_KEY, t); } catch (e) {} }
         return t;
       }
+      // ชื่อที่มือถือนี้เคยลงทะเบียน (เก็บไว้แม้เครื่องถูกยกเลิก) — ส่งไปให้หัวหน้าเห็นตอนอนุมัติเครื่อง
+      var NAMES_KEY = 'checkin.devnames';
+      function pastNames() { try { var a = JSON.parse(localStorage.getItem(NAMES_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+      function rememberName(n) { try { var a = pastNames().filter(function (x) { return x !== n; }); a.unshift(n); localStorage.setItem(NAMES_KEY, JSON.stringify(a.slice(0, 5))); } catch (e) {} }
+      // รุ่นเครื่อง · iOS · แอปที่เปิด · ลิงก์ที่เปิด (สั้นๆ ไม่เกิน 120 ตัวอักษรที่ชีตเก็บ) + ชื่อที่เครื่องนี้เคยใช้
+      function deviceLabel(name) {
+        var ua = navigator.userAgent || '', dev = 'อื่นๆ', m;
+        if (/iPhone/.test(ua)) dev = 'iPhone'; else if (/iPad/.test(ua)) dev = 'iPad';
+        else if ((m = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build|\))/))) dev = 'Android ' + m[1].trim();
+        else if (/Android/.test(ua)) dev = 'Android'; else if (/Windows/.test(ua)) dev = 'Windows'; else if (/Macintosh/.test(ua)) dev = 'Mac';
+        if ((m = ua.match(/OS (\d+)[_.](\d+)/)) && /iPhone|iPad/.test(ua)) dev += ' iOS ' + m[1] + '.' + m[2];
+        var app = / Line\//i.test(ua) ? 'LINE' : /FBAN|FBAV/.test(ua) ? 'Facebook' : /Instagram/.test(ua) ? 'Instagram' : /CriOS|Chrome\//.test(ua) ? 'Chrome'
+          : /EdgiOS|Edg\//.test(ua) ? 'Edge' : /FxiOS|Firefox/.test(ua) ? 'Firefox' : /Version\/.*Safari/.test(ua) ? 'Safari' : 'แอปอื่น';
+        if (/SamsungBrowser/.test(ua)) app = 'Samsung';
+        var host = /github\.io$/.test(location.hostname) ? 'ลิงก์ github' : /google/.test(location.hostname) ? 'ลิงก์ /exec' : location.hostname;
+        var prev = pastNames().filter(function (x) { return x !== name; }).slice(0, 2);
+        return (dev + ' · ' + app + ' · ' + host + (prev.length ? ' | เคยเป็น: ' + prev.join(', ') : '')).slice(0, 120);
+      }
       function resetToken() { try { localStorage.setItem(DEV_KEY, newToken()); } catch (e) {} }
       var TOKEN = devToken();
 
@@ -483,6 +501,7 @@
               info = info || { status: 'none' };
               if (info.status === 'revoked') { resetToken(); TOKEN = devToken(); info = { status: 'none' }; } // ถูกยกเลิก = เริ่มลงทะเบียนใหม่ (ต้องรออนุมัติ)
               DEV = { status: info.status, name: info.name || '' };
+              if (DEV.name && (DEV.status === 'active' || DEV.status === 'pending')) rememberName(DEV.name);
               done();
             })
             .withFailureHandler(function(err) {
@@ -551,6 +570,7 @@
                 return;
               }
               DEV = { status: res.status, name: res.name || job.name };
+              rememberName(DEV.name);
               applyDevice();
               if (res.status === 'active') job.next(lat, lng);
               else { el('btnSubmit').disabled = true; el('status').innerText = ''; showInfo('ส่งคำขอใช้เครื่องนี้แล้ว', res.message || 'รอหัวหน้าอนุมัติก่อนจึงลงเวลาได้'); }
@@ -562,7 +582,7 @@
               el('errorModalDesc').innerText = job.name + '\n\nลงทะเบียนเครื่องไม่สำเร็จ (อินเทอร์เน็ตหลุดหรือช้า)\nกดบันทึกอีกครั้ง';
               showModal('errorModal');
             })
-            .registerDevice(TOKEN, job.name, navigator.userAgent, lat, lng);
+            .registerDevice(TOKEN, job.name, deviceLabel(job.name), lat, lng);
         }, function(reason) {
           btn.disabled = false; btn.innerText = 'ใช่ นี่คือชื่อของฉัน';
           closeModal('deviceModal'); DEV_NEXT = null;
