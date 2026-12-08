@@ -500,7 +500,7 @@
             .withSuccessHandler(function(info) {
               info = info || { status: 'none' };
               if (info.status === 'revoked') { resetToken(); TOKEN = devToken(); info = { status: 'none' }; } // ถูกยกเลิก = เริ่มลงทะเบียนใหม่ (ต้องรออนุมัติ)
-              DEV = { status: info.status, name: info.name || '' };
+              DEV = { status: info.status, name: info.name || '', canSave: !!info.pendingCanSave };
               if (DEV.name && (DEV.status === 'active' || DEV.status === 'pending')) rememberName(DEV.name);
               done();
             })
@@ -520,7 +520,11 @@
           if (!tomSelectInstance.options[DEV.name]) tomSelectInstance.addOption({ value: DEV.name, text: DEV.name });
           tomSelectInstance.setValue(DEV.name, true);
           tomSelectInstance.disable();
-          if (DEV.status === 'pending') {
+          if (DEV.status === 'pending' && DEV.canSave) {
+            info.className = 'wait';
+            info.textContent = '⏳ เครื่องนี้รอหัวหน้าอนุมัติ — ลงเวลาได้ แต่ถ้าหัวหน้าไม่อนุมัติ เวลาที่ลงจะถูกลบ';
+            showTodayStatus(DEV.name);
+          } else if (DEV.status === 'pending') {
             info.className = 'wait';
             info.textContent = '⏳ เครื่องนี้รอหัวหน้าอนุมัติ — ยังลงเวลาไม่ได้';
             el('todayStatus').className = ''; el('todayStatus').innerText = ''; el('backHint').innerHTML = '';
@@ -532,14 +536,14 @@
         } else {
           tomSelectInstance.enable();
         }
-        el('btnSubmit').disabled = DEV.status === 'pending';
-        el('btnBackdate').disabled = DEV.status === 'pending';
+        el('btnSubmit').disabled = DEV.status === 'pending' && !DEV.canSave;
+        el('btnBackdate').disabled = DEV.status === 'pending' && !DEV.canSave;
       }
 
       // ยังไม่ได้ลงทะเบียน: ถามยืนยันชื่อ → ดึง GPS → ลงทะเบียน → ทำสิ่งที่กดค้างไว้ต่อ (บันทึกเวลา / เปิดฟอร์มย้อนหลัง)
       var DEV_NEXT = null;
       function needDevice(name, next) {
-        if (DEV.status === 'active' || DEV.status === 'legacy') return false;
+        if (DEV.status === 'active' || DEV.status === 'legacy' || (DEV.status === 'pending' && DEV.canSave)) return false;
         if (DEV.status === 'pending') { showInfo('เครื่องนี้รอหัวหน้าอนุมัติ', 'ยังลงเวลาไม่ได้ ให้หัวหน้าอนุมัติเครื่องนี้ในแอปคิดเงินก่อน'); return true; }
         DEV_NEXT = { name: name, next: next };
         el('deviceModalName').innerText = name;
@@ -569,10 +573,10 @@
                 showModal('errorModal');
                 return;
               }
-              DEV = { status: res.status, name: res.name || job.name };
+              DEV = { status: res.status, name: res.name || job.name, canSave: !!res.pendingCanSave };
               rememberName(DEV.name);
               applyDevice();
-              if (res.status === 'active') job.next(lat, lng);
+              if (res.status === 'active' || (res.status === 'pending' && DEV.canSave)) job.next(lat, lng);
               else { el('btnSubmit').disabled = true; el('status').innerText = ''; showInfo('ส่งคำขอใช้เครื่องนี้แล้ว', res.message || 'รอหัวหน้าอนุมัติก่อนจึงลงเวลาได้'); }
             })
             .withFailureHandler(function() {
