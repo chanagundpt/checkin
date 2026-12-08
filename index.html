@@ -840,7 +840,7 @@
               else if (tomSelectInstance) tomSelectInstance.clear();
             } else {
               bdError('ยังไม่ได้บันทึก — ' + (res.isOutOfRange
-                ? 'คุณอยู่ห่างจากสถานที่ทำงานเกินไป (ระยะปัจจุบัน: ' + res.distance + ' เมตร)\nการลงเวลาย้อนหลังต้องทำที่ออฟฟิศ'
+                ? 'คุณอยู่ห่างจากสถานที่ทำงานเกินไป (ระยะปัจจุบัน: ' + res.distance + ' เมตร)\nการลงเวลาย้อนหลังต้องทำที่ออฟฟิศ' + farHint()
                 : (res.message || 'เกิดข้อผิดพลาด')));
             }
           })
@@ -888,6 +888,7 @@
 
         tomSelectInstance = new TomSelect('#empName', {
           create: false,
+          maxOptions: null, // ค่าเริ่มต้นแสดงแค่ 50 ชื่อแรก — ชื่อท้ายรายการ (ว, เ, แ, โ …) เลื่อนหาไม่เจอ
           sortField: { field: "text", order: "asc" },
           placeholder: "พิมพ์ค้นหาชื่อ...",
           onChange: function(value) { showTodayStatus(value); }
@@ -923,16 +924,21 @@
 
       // ดึง GPS: ลองแบบแม่นยำก่อน ไม่ได้ลองแบบปกติอีกครั้ง (ในอาคารแบบแม่นยำมักหมดเวลา)
       // note (ไม่บังคับ) = ที่แสดงข้อความระหว่างรอ; ไม่ส่งมา = ข้อความใต้ปุ่มบันทึก
+      var lastAcc = 0; // ความคลาดเคลื่อน (เมตร) ของพิกัดล่าสุดที่มือถือให้มา
+      // มือถือให้แค่ "ตำแหน่งโดยประมาณ" (คลาดเป็นกิโล) → อยู่ออฟฟิศแต่ระบบเห็นว่าไกล บอกวิธีแก้
+      function farHint() {
+        return lastAcc > 100 ? '\n\nมือถือเครื่องนี้ส่งตำแหน่งแบบประมาณ (คลาดเคลื่อน ~' + Math.round(lastAcc) + ' เมตร)\nถ้าอยู่ที่ออฟฟิศแล้ว: เปิด "ตำแหน่งที่แม่นยำ / Precise Location" ให้เบราว์เซอร์ในการตั้งค่ามือถือ เปิด Wi-Fi แล้วกดลองใหม่' : '';
+      }
       function getPosition(ok, fail, note) {
         if (!navigator.geolocation) { fail('อุปกรณ์นี้ไม่รองรับ GPS'); return; }
         var reasonOf = function(e) {
           return e && e.code === 1 ? 'ไม่ได้อนุญาตให้ใช้ตำแหน่ง' : e && e.code === 3 ? 'รอสัญญาณ GPS นานเกินไป' : 'หาตำแหน่งไม่ได้';
         };
-        navigator.geolocation.getCurrentPosition(function(p) { ok(p.coords.latitude, p.coords.longitude); }, function(e1) {
+        navigator.geolocation.getCurrentPosition(function(p) { lastAcc = p.coords.accuracy || 0; ok(p.coords.latitude, p.coords.longitude); }, function(e1) {
           if (e1 && e1.code === 1) { fail(reasonOf(e1)); return; }
           if (note) note('กำลังลองหาตำแหน่งอีกครั้ง...');
           else document.getElementById('status').innerText = 'กำลังลองหาตำแหน่งอีกครั้ง...';
-          navigator.geolocation.getCurrentPosition(function(p) { ok(p.coords.latitude, p.coords.longitude); },
+          navigator.geolocation.getCurrentPosition(function(p) { lastAcc = p.coords.accuracy || 0; ok(p.coords.latitude, p.coords.longitude); },
             function(e2) { fail(reasonOf(e2)); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
         }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
       }
@@ -979,7 +985,7 @@
               else if (tomSelectInstance) tomSelectInstance.clear();
             } else {
               document.getElementById('errorModalDesc').innerText = res.isOutOfRange
-                ? 'คุณอยู่ห่างจากสถานที่ทำงานเกินไป\n(ระยะปัจจุบัน: ' + res.distance + ' เมตร)'
+                ? 'คุณอยู่ห่างจากสถานที่ทำงานเกินไป\n(ระยะปัจจุบัน: ' + res.distance + ' เมตร)' + farHint()
                 : (res.message || 'เกิดข้อผิดพลาด');
               showModal('errorModal');
             }
