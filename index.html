@@ -916,7 +916,7 @@
               el('successBackdateBtn').style.display = 'none';
               showModal('successModal');
               if (DEV.status === 'active') showTodayStatus(name);
-              else if (tomSelectInstance) tomSelectInstance.clear();
+              else if (tomSelectInstance && !(DEV.status === 'pending' && DEV.name)) tomSelectInstance.clear();
             } else {
               bdError('ยังไม่ได้บันทึก — ' + (res.isOutOfRange
                 ? 'คุณอยู่ห่างจากสถานที่ทำงานเกินไป (ระยะปัจจุบัน: ' + res.distance + ' เมตร)\nการลงเวลาย้อนหลังต้องทำที่ออฟฟิศ' + farHint()
@@ -1062,7 +1062,7 @@
               showModal('successModal');
               // เครื่องที่ผูกกับชื่อแล้ว: ชื่อล็อกไว้ อัปเดตสถานะวันนี้ · เซิร์ฟเวอร์รุ่นเก่า: ล้างชื่อ กันคนถัดไปกดด้วยชื่อคนก่อน
               if (DEV.status === 'active') showTodayStatus(name);
-              else if (tomSelectInstance) tomSelectInstance.clear();
+              else if (tomSelectInstance && !(DEV.status === 'pending' && DEV.name)) tomSelectInstance.clear();
             } else {
               document.getElementById('errorModalDesc').innerText = res.isOutOfRange
                 ? 'คุณอยู่ห่างจากสถานที่ทำงานเกินไป\n(ระยะปัจจุบัน: ' + res.distance + ' เมตร)' + farHint()
