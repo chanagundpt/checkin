@@ -694,9 +694,14 @@
 
       /* ---------- สถานะวันนี้ของคนที่เลือก ---------- */
       var statusSeq = 0;
+      var statusDay = '', statusName = ''; // วันที่ (เวลาไทย) และชื่อของสถานะที่แสดงอยู่
+      function bkkDay() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); }
+      // เปิดหน้าค้างข้ามคืน: "วันนี้ลงแล้ว" ที่ค้างอยู่เป็นของเมื่อวาน → ตรวจใหม่เมื่อขึ้นวันใหม่
+      function refreshStatusIfNewDay() { if (statusName && statusDay && statusDay !== bkkDay()) showTodayStatus(statusName); }
       function showTodayStatus(name) {
         var box = document.getElementById('todayStatus');
         var seq = ++statusSeq;
+        statusName = name || ''; statusDay = bkkDay();
         document.getElementById('backHint').innerHTML = '';
         if (!name) { box.className = ''; box.innerText = ''; return; }
         if (DEV.status !== 'active' && DEV.status !== 'legacy') { box.className = ''; box.innerText = ''; return; } // ยังไม่ลงทะเบียน = ไม่ให้ดูเวลาของใคร
@@ -936,7 +941,7 @@
           document.getElementById('clockTime').innerText = now.toLocaleTimeString('th-TH', optionsTime);
         }
         updateClock();
-        setInterval(updateClock, 1000);
+        setInterval(function() { updateClock(); refreshStatusIfNewDay(); }, 1000);
       }
 
       function populateDropdown(names) {
