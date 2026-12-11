@@ -381,7 +381,7 @@
         <div class="modal-icon-error">✕</div>
         <div class="modal-title">ยังไม่ได้บันทึกเวลา</div>
         <div id="errorModalDesc" class="modal-desc">คุณอยู่ห่างจากสถานที่ทำงานเกินไป</div>
-        <button class="btn-close btn-close-error" onclick="closeModal('errorModal'); submitData()">ลองใหม่อีกครั้ง</button>
+        <button class="btn-close btn-close-error" onclick="closeModal('errorModal'); retryAfterError()">ลองใหม่อีกครั้ง</button>
         <button class="btn-link" onclick="closeModal('errorModal')">ปิดหน้าต่าง</button>
       </div>
     </div>
@@ -542,10 +542,18 @@
 
       // ยังไม่ได้ลงทะเบียน: ถามยืนยันชื่อ → ดึง GPS → ลงทะเบียน → ทำสิ่งที่กดค้างไว้ต่อ (บันทึกเวลา / เปิดฟอร์มย้อนหลัง)
       var DEV_NEXT = null;
-      function needDevice(name, next) {
+      var DEV_WAIT = null;    // กดบันทึก/ย้อนหลังก่อนที่ผลตรวจเครื่องจะกลับมา → รอผลก่อน แล้วทำต่อ
+      var errorRetry = null;  // ปุ่ม "ลองใหม่" ในหน้าต่างแดง: ทำสิ่งที่เพิ่งไม่สำเร็จซ้ำ (ไม่ตั้ง = กดบันทึกเวลา)
+      function retryAfterError() { var f = errorRetry; errorRetry = null; (f || submitData)(); }
+      function needDevice(name, next, again) {
+        if (DEV.status === 'loading') {
+          DEV_WAIT = { name: name, again: again || submitData };
+          el('btnSubmit').disabled = false; el('status').className = ''; el('status').innerText = 'กำลังตรวจสอบเครื่อง...';
+          return true;
+        }
         if (DEV.status === 'active' || DEV.status === 'legacy' || (DEV.status === 'pending' && DEV.canSave)) return false;
         if (DEV.status === 'pending') { showInfo('เครื่องนี้รอหัวหน้าอนุมัติ', 'ยังลงเวลาไม่ได้ ให้หัวหน้าอนุมัติเครื่องนี้ในแอปคิดเงินก่อน'); return true; }
-        DEV_NEXT = { name: name, next: next };
+        DEV_NEXT = { name: name, next: next, again: again || null };
         el('deviceModalName').innerText = name;
         el('deviceOk').disabled = false; el('deviceOk').innerText = 'ใช่ นี่คือชื่อของฉัน';
         showModal('deviceModal');
@@ -569,6 +577,7 @@
               closeModal('deviceModal');
               if (!res || !res.success) {
                 el('btnSubmit').disabled = false; el('status').innerText = '';
+                errorRetry = job.again;
                 el('errorModalDesc').innerText = job.name + '\n\n' + ((res && res.message) || 'ลงทะเบียนเครื่องไม่สำเร็จ');
                 showModal('errorModal');
                 return;
@@ -583,13 +592,15 @@
               btn.disabled = false; btn.innerText = 'ใช่ นี่คือชื่อของฉัน';
               closeModal('deviceModal'); DEV_NEXT = null;
               el('btnSubmit').disabled = false; el('status').innerText = '';
-              el('errorModalDesc').innerText = job.name + '\n\nลงทะเบียนเครื่องไม่สำเร็จ (อินเทอร์เน็ตหลุดหรือช้า)\nกดบันทึกอีกครั้ง';
+              errorRetry = job.again;
+              el('errorModalDesc').innerText = job.name + '\n\nลงทะเบียนเครื่องไม่สำเร็จ (อินเทอร์เน็ตหลุดหรือช้า)\nกดลองใหม่อีกครั้ง';
               showModal('errorModal');
             })
             .registerDevice(TOKEN, job.name, deviceLabel(job.name), lat, lng);
         }, function(reason) {
           btn.disabled = false; btn.innerText = 'ใช่ นี่คือชื่อของฉัน';
           closeModal('deviceModal'); DEV_NEXT = null;
+          errorRetry = job.again;
           failNotSaved(job.name, 'ลงทะเบียนเครื่อง', reason,
             'ดึงตำแหน่ง GPS ไม่ได้ (' + reason + ')\nการลงทะเบียนเครื่องต้องทำที่ออฟฟิศ\n\nเปิด "ตำแหน่ง/Location" ของมือถือ แล้วกดบันทึกอีกครั้ง');
         });
@@ -603,10 +614,11 @@
         showModal('successModal');
       }
       // เซิร์ฟเวอร์บอกว่าเครื่องไม่ผ่าน (ยังไม่ลงทะเบียน / รออนุมัติ / ของคนอื่น / ถูกยกเลิก) → ปรับสถานะในหน้าให้ตรง
-      function deviceRejected(res, name, retry) {
+      function deviceRejected(res, name, retry, again) {
         if (res.deviceStatus === 'revoked') { resetToken(); TOKEN = devToken(); DEV = { status: 'none', name: '' }; applyDevice(); }
         else if (res.deviceStatus === 'pending') { DEV = { status: 'pending', name: name }; applyDevice(); }
         else if (res.deviceStatus === 'none') { DEV = { status: 'none', name: '' }; applyDevice(); if (retry && needDevice(name, retry)) return; }
+        errorRetry = again || null;
         el('errorModalDesc').innerText = name + '\n\n' + (res.message || 'เครื่องนี้ใช้ลงเวลาให้ชื่อนี้ไม่ได้');
         showModal('errorModal');
       }
@@ -723,7 +735,8 @@
       function openBackdate(name, preferDate) {
         name = name || curName();
         if (!name) { alert('กรุณาเลือกชื่อพนักงานก่อน'); return; }
-        if (needDevice(name, function() { openBackdate(name, preferDate); })) return;
+        var again = function() { openBackdate(name, preferDate); };
+        if (needDevice(name, again, again)) return;
         BD.name = name; BD.info = null; bdBusy(false);
         var seq = ++BD.seq;
         el('bdName').innerText = name;
@@ -857,7 +870,7 @@
               return;
             }
             bdBusy(false);
-            if (res.device) { BD.seq++; closeModal('backdateModal'); deviceRejected(res, name); return; }
+            if (res.device) { BD.seq++; closeModal('backdateModal'); deviceRejected(res, name, null, function() { openBackdate(name, date); }); return; }
             if (res.success) {
               BD.seq++;
               closeModal('backdateModal');
@@ -938,6 +951,7 @@
 
         btn.disabled = true;
         statusDiv.className = '';
+        errorRetry = null;
         // ยังไม่ได้ลงทะเบียนเครื่อง → ลงทะเบียน (ใช้พิกัดชุดเดียวกัน) แล้วบันทึกเวลาต่อทันที
         if (needDevice(name, function(lat, lng) { statusDiv.innerText = 'กำลังตรวจสอบระยะทางและบันทึกเวลา...'; sendSave(name, status, lat, lng, '', 0); })) return;
         statusDiv.innerText = 'กำลังดึงพิกัด GPS...';
