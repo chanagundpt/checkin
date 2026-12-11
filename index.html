@@ -680,12 +680,15 @@
         var list = readFails(); list.push({ name: name, status: status, reason: reason, when: when }); writeFails(list);
         flushFailLogs();
       }
+      var failSending = false; // ส่งทีละรายการ — ถ้าส่งซ้อนกัน รายการแรกจะขึ้นซ้ำ 2 ครั้งและรายการถัดไปหายโดยไม่ได้ส่ง
       function flushFailLogs() {
+        if (failSending) return;
         var list = readFails(); if (!list.length) return;
         var item = list[0];
+        failSending = true;
         google.script.run
-          .withSuccessHandler(function() { writeFails(readFails().slice(1)); flushFailLogs(); })
-          .withFailureHandler(function() {}) // ยังไม่มีเน็ต — เก็บไว้ส่งครั้งหน้า
+          .withSuccessHandler(function() { failSending = false; writeFails(readFails().slice(1)); flushFailLogs(); })
+          .withFailureHandler(function() { failSending = false; }) // ยังไม่มีเน็ต — เก็บไว้ส่งครั้งหน้า
           .logClientFail(item.name, item.status, item.reason, item.when, TOKEN);
       }
 
