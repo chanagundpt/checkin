@@ -306,7 +306,7 @@
       </div>
 
       <label for="empName">ชื่อ-นามสกุล:</label>
-      <select id="empName" placeholder="พิมพ์ค้นหาหรือเลือกชื่อ...">
+      <select id="empName" autocomplete="off" placeholder="พิมพ์ค้นหาหรือเลือกชื่อ...">
         <option value="">-- กำลังโหลดรายชื่อ... --</option>
       </select>
       <div id="devInfo"></div>
@@ -711,11 +711,17 @@
       var BD = { name: '', info: null, busy: false, seq: 0 };
       var lastForgotName = ''; // คนที่เพิ่งกด "ลืมลงเข้างาน" — ปุ่มในหน้าต่างสำเร็จพาไปใส่เวลาเข้าต่อ
       function el(id) { return document.getElementById(id); }
+      // Tom Select moves the chosen <option> to the end of the list; a browser that restores form state by
+      // position (iOS on reload/back) then leaves the hidden <select> on the NEXT name. Trust what is shown.
+      function curName() {
+        if ((DEV.status === 'active' || DEV.status === 'pending') && DEV.name) return DEV.name;
+        return tomSelectInstance ? tomSelectInstance.getValue() : el('empName').value;
+      }
       function pad2(n) { return ('0' + n).slice(-2); }
       function toMin(t) { var m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
 
       function openBackdate(name, preferDate) {
-        name = name || el('empName').value;
+        name = name || curName();
         if (!name) { alert('กรุณาเลือกชื่อพนักงานก่อน'); return; }
         if (needDevice(name, function() { openBackdate(name, preferDate); })) return;
         BD.name = name; BD.info = null; bdBusy(false);
@@ -920,7 +926,7 @@
       }
 
       function submitData() {
-        var name = document.getElementById('empName').value;
+        var name = curName();
         var status = document.getElementById('workStatus').value;
         var btn = document.getElementById('btnSubmit');
         var statusDiv = document.getElementById('status');
