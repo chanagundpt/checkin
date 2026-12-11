@@ -494,7 +494,7 @@
       function resetToken() { try { localStorage.setItem(DEV_KEY, newToken()); } catch (e) {} }
       var TOKEN = devToken();
 
-      function loadDevice(done) {
+      function loadDevice(done, keepOnFail) {
         try {
           google.script.run
             .withSuccessHandler(function(info) {
@@ -505,6 +505,7 @@
               done();
             })
             .withFailureHandler(function(err) {
+              if (keepOnFail) return; // ตรวจซ้ำเบื้องหลังไม่สำเร็จ = ใช้สถานะเดิมต่อ
               // เซิร์ฟเวอร์รุ่นเก่า (ไม่รู้จักคำสั่ง) = ทำงานแบบเดิม · เน็ตหลุด = ลองใหม่ตอนกดบันทึก
               DEV = { status: /ไม่รู้จัก|not a function|Unknown/i.test(String(err && err.message || err)) ? 'legacy' : 'none', name: '' };
               done();
@@ -515,6 +516,8 @@
       function applyDevice() {
         var info = el('devInfo');
         info.className = ''; info.innerHTML = '';
+        el('btnSubmit').disabled = DEV.status === 'pending' && !DEV.canSave;
+        el('btnBackdate').disabled = DEV.status === 'pending' && !DEV.canSave;
         if (!tomSelectInstance) return;
         if ((DEV.status === 'active' || DEV.status === 'pending') && DEV.name) {
           if (!tomSelectInstance.options[DEV.name]) tomSelectInstance.addOption({ value: DEV.name, text: DEV.name });
@@ -536,9 +539,22 @@
         } else {
           tomSelectInstance.enable();
         }
-        el('btnSubmit').disabled = DEV.status === 'pending' && !DEV.canSave;
-        el('btnBackdate').disabled = DEV.status === 'pending' && !DEV.canSave;
       }
+      // ผลตรวจเครื่องมาแล้ว: ถ้ามีการกดค้างไว้ระหว่างรอ ทำต่อ — เว้นแต่ชื่อที่เลือกไม่ใช่ชื่อของเครื่องนี้ (ให้เห็นชื่อที่ล็อกก่อน แล้วกดเอง)
+      function deviceReady() {
+        applyDevice();
+        var w = DEV_WAIT; DEV_WAIT = null;
+        if (!w) return;
+        el('status').innerText = '';
+        if ((DEV.status === 'active' || DEV.status === 'pending') && DEV.name && DEV.name !== w.name) return;
+        w.again();
+      }
+      // เครื่องที่รออนุมัติ: กลับมาที่แอป (ไม่ได้ปิดหน้า) → ตรวจใหม่ว่าหัวหน้าอนุมัติแล้วหรือยัง
+      document.addEventListener('visibilitychange', function() {
+        if (document.hidden || DEV.status !== 'pending' || document.querySelector('.modal-overlay[style*="flex"]')) return;
+        if (DEV.canSave && el('btnSubmit').disabled) return; // กำลังบันทึกอยู่
+        loadDevice(applyDevice, true);
+      });
 
       // ยังไม่ได้ลงทะเบียน: ถามยืนยันชื่อ → ดึง GPS → ลงทะเบียน → ทำสิ่งที่กดค้างไว้ต่อ (บันทึกเวลา / เปิดฟอร์มย้อนหลัง)
       var DEV_NEXT = null;
@@ -626,13 +642,7 @@
       window.onload = function() {
         startRealtimeClock();
 
-        google.script.run
-          .withSuccessHandler(function(names) { populateDropdown(names); loadDevice(applyDevice); })
-          .withFailureHandler(function(err) {
-            document.getElementById('status').innerText = 'โหลดรายชื่อไม่สำเร็จ: ' + err;
-            document.getElementById('status').className = 'error';
-          })
-          .getEmployeeNames();
+        loadNames(0);
 
         // แสดงเวอร์ชันโค้ดที่ลิงก์นี้ใช้อยู่ (ตรวจได้ทันทีว่า Deploy ล่าสุดแล้วหรือยัง)
         google.script.run
@@ -641,6 +651,24 @@
 
         flushFailLogs();
       };
+
+      // โหลดรายชื่อ: เน็ตสะดุดตอนเปิดหน้า → ลองให้เองอีก 2 ครั้ง (เดิมค้างที่ "กำลังโหลดรายชื่อ" ต้องปิดแอปเปิดใหม่)
+      function loadNames(attempt) {
+        google.script.run
+          .withSuccessHandler(function(names) {
+            if (attempt) { document.getElementById('status').innerText = ''; document.getElementById('status').className = ''; }
+            try { populateDropdown(names); } catch (e) {} // ตัวช่วยค้นหาชื่อโหลดไม่ได้ = ใช้รายการเลือกธรรมดา แต่ยังต้องตรวจเครื่องต่อ
+            loadDevice(deviceReady);
+          })
+          .withFailureHandler(function(err) {
+            document.getElementById('status').className = 'error';
+            if (attempt < 2) {
+              document.getElementById('status').innerText = 'โหลดรายชื่อไม่สำเร็จ กำลังลองใหม่...';
+              setTimeout(function() { loadNames(attempt + 1); }, 2500);
+            } else document.getElementById('status').innerText = 'โหลดรายชื่อไม่สำเร็จ: ' + err + '\nตรวจอินเทอร์เน็ตแล้วปิด-เปิดหน้านี้ใหม่';
+          })
+          .getEmployeeNames();
+      }
 
       /* ---------- บันทึกการกดที่ไปไม่ถึงการบันทึก (GPS ไม่ได้ / เน็ตหลุด) ----------
          เก็บไว้ในเครื่องก่อน แล้วส่งขึ้น "ประวัติการสแกน" เมื่อเน็ตกลับมา — หัวหน้าจะแยกได้ว่ากดแล้วแต่ไม่ผ่าน หรือไม่ได้กด */
